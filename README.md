@@ -6,8 +6,19 @@ scored by Panoptic Quality (PQ, a match needs IoU > 0.5).
 
 | Result | Value |
 |---|---|
-| Cross-validated PQ (5 week-grouped folds) | *fill in from `weights/cv_report.json`* |
-| Public leaderboard PQ | *fill in* |
+| Cross-validated PQ (5 week-grouped folds, pooled over annotation sets) | **0.4393** (SQ 0.677, RQ 0.649) |
+| Public leaderboard PQ | *pending (submission not yet uploaded)* |
+
+Ablation (out-of-fold, rescorer included):
+
+| Configuration | CV PQ | SQ | RQ |
+|---|---|---|---|
+| EfficientNet-B3 alone, tuned settings | 0.4312 | 0.678 | 0.636 |
+| ResNet34 alone, tuned settings | 0.4355 | 0.676 | 0.644 |
+| Both families, default settings, equal blend | 0.4359 | 0.674 | 0.647 |
+| Both families, tuned settings, blend 0.65 / 0.35 | 0.4393 | 0.677 | 0.649 |
+
+Tuned settings: `t_low` 0.2, `t_high` 0.7, `join_px` 0, `t_core` 0.5, `min_area` 250, τ 0.19.
 
 ## Method
 

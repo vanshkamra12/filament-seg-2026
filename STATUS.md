@@ -1,5 +1,15 @@
 # Status — 2026-10-31
 
+## Update 2026-10-31 18:15 UTC
+
+- `filament-tune` v1 **COMPLETE** (CPU). Cross-validated PQ **0.4393** (SQ 0.677, RQ 0.649, TP 5081,
+  FP 2389, FN 3118, one-to-many 256, many-to-one 174), tau 0.19, keep-all 0.4280, oracle 0.4980.
+  Settings: t_low 0.2, t_high 0.7, join_px 0, t_core 0.5, min_area 250, blend effb3 0.65 / r34 0.35.
+  Ablation: default settings 0.4359, effb3 alone 0.4312, r34 alone 0.4355.
+- In flight: `filament-infer` v1 (GPU, 2-family submission), `filament-tune` v2 (CPU, grid extended
+  past the v1 edges), `filament-train-convnext-tiny` (GPU).
+- Still blocked: downloads from `www.kaggleusercontent.com`, so nothing can be submitted yet.
+
 ## Update 2026-10-31 15:00 UTC
 
 - `filament-train-efficientnet-b3`: **COMPLETE** in 7.5 h (batch 8, 30 epochs, ImageNet weights).
