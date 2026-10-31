@@ -16,7 +16,7 @@ from pycocotools import mask as mask_utils
 from torch.utils.data import DataLoader
 
 from .config import FULL_SIZE, Paths, PostConfig, TrainConfig
-from .data import Observation, list_test, load_pickle, load_train, make_folds, read_gray, save_pickle
+from .data import Observation, find_image_dir, list_test, load_pickle, load_train, make_folds, read_gray, save_pickle
 from .dataset import CropDataset, build_cache, cache_paths
 from .metrics import pq_dataset
 from .model import BceDiceLoss, build_model, load_checkpoint, predict_prob, save_checkpoint
@@ -44,6 +44,10 @@ def prepare(paths: Paths, img_size: int = 1024, n_folds: int = 5, seed: int = 42
     meta_file = paths.work / "train_meta.pkl"
     if meta_file.exists():
         meta = load_pickle(meta_file)
+        if not meta["obs"][0].image_path.exists():  # cache made elsewhere: re-root the images
+            img_dir = find_image_dir(paths.data_root, "train")
+            for o in meta["obs"]:
+                o.image_path = img_dir / o.image_path.name
     else:
         obs = load_train(paths.data_root)
         meta = {"obs": obs, "folds": make_folds(obs, n_folds, seed)}

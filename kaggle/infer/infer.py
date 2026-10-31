@@ -1,9 +1,8 @@
 """Kaggle GPU session: post-processing, PQ rescorer and test prediction for a trained ensemble.
 
-Inputs: the code dataset and the outputs of the training kernels (weights/<encoder>/fold*.pt and
-work/oof/<encoder>/*.npy). The post-processing settings come from kaggle/infer/grid.json (chosen
-on out-of-fold PQ beforehand on CPU); the rescorer is fitted here so its pickle matches this
-environment. Output in /kaggle/working: submission.csv, weights/ (checkpoints, postprocess.json,
+Inputs: the code dataset, the outputs of the training kernels (weights/<encoder>/fold*.pt and
+work/oof/<encoder>/*.npy) and of the CPU tune kernel (weights/postprocess.json, chosen on
+out-of-fold PQ). The rescorer is refitted here so its pickle matches this environment. Output in /kaggle/working: submission.csv, weights/ (checkpoints, postprocess.json,
 rescorer.pkl, cv_report.json) and work/oof/.
 """
 import glob
@@ -64,19 +63,22 @@ def main():
         log(f"{enc}: {len(ck)} checkpoints, {len(os.listdir(WORK / 'oof' / enc))} OOF maps")
     meta = glob.glob("/kaggle/input/**/work/train_meta.pkl", recursive=True)
     shutil.copy(meta[0], WORK / "train_meta.pkl")  # same folds as training
+    pp = [h for h in glob.glob("/kaggle/input/**/weights/postprocess.json", recursive=True) if "tune" in h]
+    shutil.copy(pp[0], WEIGHTS / "postprocess.json")
+    log(f"post-processing: {(WEIGHTS / 'postprocess.json').read_text()}")
 
     Path("/tmp/filament_cache").mkdir(exist_ok=True)
     if not (WORK / "cache").exists():
         os.symlink("/tmp/filament_cache", WORK / "cache")
 
     sh(" ".join([sys.executable, "-u", str(CODE / "scripts/run_pipeline.py"),
-                 "--stages", "prepare", "tune", "rescore", "predict", "--encoders", *ENCODERS,
+                 "--stages", "prepare", "rescore", "predict", "--encoders", *ENCODERS,
                  "--data", str(data_root), "--work", str(WORK), "--weights", str(WEIGHTS),
-                 "--grid", str(CODE / "kaggle/infer/grid.json"), "--tune-images", "0",
-                 "--tta", str(TTA), "--cpu-workers", "4", "--out", str(W / "submission.csv")]))
+                 "--img-size", "256", "--tta", str(TTA), "--cpu-workers", "4",
+                 "--out", str(W / "submission.csv")]))
     (WORK / "cache").unlink()
     report = json.loads((WEIGHTS / "cv_report.json").read_text())
-    log(f"CV PQ {report['cv_pq']:.4f}, tau {report['tau']}, exact {report['exact_cv']}")
+    log("RESULT cv " + json.dumps({k: report[k] for k in ("cv_pq", "keep_all_pq", "tau", "exact_cv")}))
     sh(f"cd {CODE} && {sys.executable} scripts/freeze_requirements.py && cp requirements.txt {W}/requirements.txt")
 
 
