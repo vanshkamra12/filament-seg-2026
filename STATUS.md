@@ -1,5 +1,19 @@
 # Status — 2026-10-31
 
+## Update 2026-10-31 12:55 UTC
+
+- `filament-train-resnet34`: **COMPLETE** in 6.1 h (batch 8, 30 epochs, ImageNet weights loaded).
+  Best validation PQ per fold (default post-processing, no TTA): 0.378 / 0.400 / 0.379 / 0.377 / 0.369.
+  Validation PQ was still rising slowly at epoch 30.
+- `filament-train-efficientnet-b3`: still running.
+- Next: `vanshh02/filament-tune` (CPU kernel, no GPU quota): wide post-processing grid, family
+  blend weights, rescorer, ablation and report figures. Then `vanshh02/filament-infer` (GPU):
+  rescorer refit + test prediction (TTA 8).
+- **Blocked:** this cloud environment's network policy denies `www.kaggleusercontent.com`, the host
+  Kaggle serves kernel output files from. Until that host is allowed, kernel outputs (weights,
+  submission.csv, figures) can't be downloaded here, so nothing can be submitted from here and
+  the weights can't go into Git LFS.
+
 ## Running now (Kaggle, GPU T4 x2, internet on, private)
 
 | Kernel | Encoder | URL | Pushed (UTC) |
