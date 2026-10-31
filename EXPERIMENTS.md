@@ -37,6 +37,7 @@ Public LB = ~50 % of the 180 test images, shown to 2 decimals.
 | E4 | rescorer features v2 (family agreement, thinness, width, site, year) | +0.0006 | | rejected (noise) |
 | E5 | rescorer: classifier target, slower lr, seed averaging | within 0.001 | | rejected |
 | E6 | rescorer: shallow trees (15 leaves, 80/leaf) | +0.002 (both feature sets) | | adopted |
+| E8 | tune v2: grid extended past v1 edges (t_high 0.8, t_core 0.45-0.6, min_area 150-600, blend 0.5-0.8) | 0.4398 | | not submitted (+0.0005 = noise; grid converged) |
 | E7 | watershed split of regions with 2+ seeds (split_t 0.8/0.9/0.95) | 0.433/0.431/0.428 vs 0.441 | | rejected: splits filaments annotators keep whole |
 
 ## Error analysis (E1 settings)
