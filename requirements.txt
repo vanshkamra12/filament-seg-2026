@@ -1,0 +1,14 @@
+# Versions the pipeline was tested with. Before submitting, overwrite this file with the
+# exact versions of the environment that produced your weights:
+#   python scripts/freeze_requirements.py
+torch==2.15.0
+segmentation-models-pytorch==0.6.0
+timm==1.0.30
+numpy==2.5.3
+scipy==1.18.1
+opencv-python-headless==5.0.0.93
+scikit-learn==1.9.1
+pycocotools==2.0.11
+matplotlib==3.11.2
+nbformat
+pytest
