@@ -52,9 +52,13 @@ def main():
     sh(f"{sys.executable} -m pip install -q segmentation-models-pytorch pycocotools")
     shutil.copytree(find_code(), CODE, dirs_exist_ok=True, ignore=shutil.ignore_patterns("work", "weights", ".git"))
     data_root = Path(glob.glob("/kaggle/input/**/*Annotations*train*.json", recursive=True)[0]).parents[1]
+    # the families are the ones the tune kernel blended
+    pp = [h for h in glob.glob("/kaggle/input/**/weights/postprocess.json", recursive=True) if "tune" in h]
+    weights = json.loads(Path(pp[0]).read_text()).get("family_weights")
+    encoders = list(weights) if weights else ENCODERS
 
     # gather each family's checkpoints and out-of-fold maps from the training kernels' output
-    for enc in ENCODERS:
+    for enc in encoders:
         ck = sorted(glob.glob(f"/kaggle/input/**/weights/{enc}/fold*.pt", recursive=True))
         oof = glob.glob(f"/kaggle/input/**/work/oof/{enc}", recursive=True)
         assert len(ck) == 5 and oof, f"{enc}: {len(ck)} checkpoints, oof {oof}"
@@ -63,7 +67,6 @@ def main():
         log(f"{enc}: {len(ck)} checkpoints, {len(os.listdir(WORK / 'oof' / enc))} OOF maps")
     meta = glob.glob("/kaggle/input/**/work/train_meta.pkl", recursive=True)
     shutil.copy(meta[0], WORK / "train_meta.pkl")  # same folds as training
-    pp = [h for h in glob.glob("/kaggle/input/**/weights/postprocess.json", recursive=True) if "tune" in h]
     shutil.copy(pp[0], WEIGHTS / "postprocess.json")
     log(f"post-processing: {(WEIGHTS / 'postprocess.json').read_text()}")
 
@@ -72,7 +75,7 @@ def main():
         os.symlink("/tmp/filament_cache", WORK / "cache")
 
     sh(" ".join([sys.executable, "-u", str(CODE / "scripts/run_pipeline.py"),
-                 "--stages", "prepare", "rescore", "predict", "--encoders", *ENCODERS,
+                 "--stages", "prepare", "rescore", "predict", "--encoders", *encoders,
                  "--data", str(data_root), "--work", str(WORK), "--weights", str(WEIGHTS),
                  "--img-size", "256", "--tta", str(TTA), "--cpu-workers", "4",
                  "--out", str(W / "submission.csv")]))

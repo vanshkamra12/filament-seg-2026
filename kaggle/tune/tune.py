@@ -59,9 +59,12 @@ def gather(encoders):
 
 
 def main():
+    global ENCODERS
     sh(f"{sys.executable} -m pip install -q segmentation-models-pytorch pycocotools")
     shutil.copytree(find_code(), CODE, dirs_exist_ok=True, ignore=shutil.ignore_patterns("work", "weights", ".git"))
     data_root = Path(glob.glob("/kaggle/input/**/*Annotations*train*.json", recursive=True)[0]).parents[1]
+    grid = json.loads((CODE / "kaggle/tune/grid.json").read_text())
+    ENCODERS = grid.pop("encoders", ENCODERS)
     gather(ENCODERS)
     sys.path.insert(0, str(CODE / "src"))
     from filament import pipeline as P
@@ -70,7 +73,6 @@ def main():
     # disks only (any cache size gives the same full-resolution circle); 256 px is quick
     paths = Paths(data_root=data_root, work=WORK, weights=WEIGHTS)
     meta = P.prepare(paths, 256)
-    grid = json.loads((CODE / "kaggle/tune/grid.json").read_text())
     blends = grid.pop("blends")
 
     # 0. the original configuration, for the ablation
