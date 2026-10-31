@@ -1,5 +1,13 @@
 # Status — 2026-10-31
 
+## Update 2026-10-31 18:38 UTC
+
+- **Submitted** `filament-infer` v1 output from vanshh02 ("U-Net effb3+r34 ensemble + PQ rescorer"):
+  public PQ **0.39**, rank **274 / 1309** (was 0.37, rank ~380). CV PQ 0.4393 (SQ 0.677, RQ 0.649), tau 0.19.
+  The file validated: 1132 filaments on 177/180 test images, no empty masks.
+- Downloads from `www.kaggleusercontent.com` now work.
+- Still running: `filament-tune` v2 (CPU), `filament-train-convnext-tiny` (GPU).
+
 ## Update 2026-10-31 18:15 UTC
 
 - `filament-tune` v1 **COMPLETE** (CPU). Cross-validated PQ **0.4393** (SQ 0.677, RQ 0.649, TP 5081,

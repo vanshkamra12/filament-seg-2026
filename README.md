@@ -7,7 +7,7 @@ scored by Panoptic Quality (PQ, a match needs IoU > 0.5).
 | Result | Value |
 |---|---|
 | Cross-validated PQ (5 week-grouped folds, pooled over annotation sets) | **0.4393** (SQ 0.677, RQ 0.649) |
-| Public leaderboard PQ | *pending (submission not yet uploaded)* |
+| Public leaderboard PQ | **0.39** (2026-10-31, rank 274 of 1309) |
 
 Ablation (out-of-fold, rescorer included):
 
