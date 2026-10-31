@@ -75,6 +75,21 @@ def bare(ax):
     ax.grid(False)
 
 
+def write_tex_macros(n: dict, path: Path) -> None:
+    """LaTeX macros (\\oofPQ, \\cvPQ, ...) so the report never carries stale numbers."""
+    o = n["oof"]
+    m = {"oofPQ": f"{o['PQ']:.3f}", "oofSQ": f"{o['SQ']:.3f}", "oofRQ": f"{o['RQ']:.3f}",
+         "oofTP": o["TP"], "oofFP": o["FP"], "oofFN": o["FN"],
+         "oofOneToMany": o["one_to_many"], "oofManyToOne": o["many_to_one"],
+         "medIoU": f"{n['matched_iou_median'] or 0:.2f}", "medDice": f"{n['matched_dice_median'] or 0:.2f}",
+         "cvPQ": f"{n.get('cv_pq', o['PQ']):.3f}", "keepAllPQ": f"{n.get('keep_all_pq', float('nan')):.3f}",
+         "tauStar": f"{n.get('tau', n['postprocess']['tau']):.2f}"}
+    for k, v in n["postprocess"].items():
+        if isinstance(v, (int, float)):
+            m["pp" + k.replace("_", "").title().replace("Px", "px")] = v
+    path.write_text("".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in m.items()))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", type=Path, required=True)
@@ -234,6 +249,7 @@ def main():
         numbers["test"] = {"filaments": sum(len(v) for v in sub.values()), "images_with_predictions": len(sub)}
 
     (a.out / "figures.json").write_text(json.dumps(numbers, indent=2, default=str))
+    write_tex_macros(numbers, a.out.parent / "numbers.tex")
     print(json.dumps(numbers, indent=2, default=str))
 
 
