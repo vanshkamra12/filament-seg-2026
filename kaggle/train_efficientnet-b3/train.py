@@ -21,6 +21,7 @@ from pathlib import Path
 ENCODER = "efficientnet-b3"
 SESSION_HOURS = 10.0          # everything (setup + training + OOF) must end before this
 MIN_EPOCHS, MAX_EPOCHS = 6, 30
+LR = 4e-4
 SAMPLES_PER_EPOCH = 300 * 8   # README setting: 300 steps of batch 8
 GPU_FOLDS = {0: [0, 1, 2], 1: [3, 4]}
 WORKERS = 3                   # per training process (the T4 x2 machine has 4 CPUs)
@@ -116,7 +117,7 @@ def main():
     for gpu, folds in GPU_FOLDS.items():
         cmd = pipe + ["--stages", "train", "--encoders", ENCODER, "--folds", *map(str, folds),
                       "--epochs", str(epochs), "--steps", str(steps), "--bs", str(bs),
-                      "--workers", str(WORKERS), "--fold-hours", f"{fold_hours:.3f}"]
+                      "--workers", str(WORKERS), "--lr", str(LR), "--fold-hours", f"{fold_hours:.3f}"]
         f = open(LOGS / f"gpu{gpu}.log", "w")
         procs[gpu] = (subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT,
                                        env={**os.environ, "CUDA_VISIBLE_DEVICES": str(gpu)}), f)

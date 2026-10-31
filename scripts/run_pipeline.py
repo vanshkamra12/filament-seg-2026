@@ -37,6 +37,7 @@ def main():
     ap.add_argument("--epochs", type=int, default=30)
     ap.add_argument("--steps", type=int, default=300)
     ap.add_argument("--bs", type=int, default=8)
+    ap.add_argument("--lr", type=float, default=4e-4)
     ap.add_argument("--img-size", type=int, default=1024)
     ap.add_argument("--crop", type=int, default=768)
     ap.add_argument("--tta", type=int, default=8)
@@ -67,7 +68,7 @@ def main():
         for enc in a.encoders:
             cfg = TrainConfig(encoder=enc, encoder_weights=None if a.no_pretrained else "imagenet",
                               img_size=a.img_size, crop=a.crop, batch_size=a.bs, epochs=a.epochs,
-                              steps_per_epoch=a.steps, tta=a.tta, num_workers=a.workers,
+                              steps_per_epoch=a.steps, lr=a.lr, tta=a.tta, num_workers=a.workers,
                               val_every=1 if a.smoke else min(2, a.epochs), max_hours=a.fold_hours)
             for f in a.folds:
                 print(P.train_fold(meta, f, cfg, paths))
