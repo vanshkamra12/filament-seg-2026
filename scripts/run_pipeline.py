@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -41,6 +42,10 @@ def main():
     ap.add_argument("--tta", type=int, default=8)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--tune-images", type=int, default=150)
+    ap.add_argument("--grid", type=Path, default=None,
+                    help='JSON {"t_low": [...], ..., "blends": [{"efficientnet-b3": 0.5, ...}, ...]}')
+    ap.add_argument("--rerank", type=int, default=0, help="re-score the top N settings by rescorer CV PQ")
+    ap.add_argument("--cpu-workers", type=int, default=None, help="processes for tuning / candidate tables")
     ap.add_argument("--out", type=Path, default=Path("submission.csv"))
     ap.add_argument("--n-folds", type=int, default=5)
     ap.add_argument("--fold-hours", type=float, default=None, help="time budget per fold (training stops early)")
@@ -69,15 +74,18 @@ def main():
 
     pc_file = paths.weights / "postprocess.json"
     if "tune" in a.stages:
-        pc, results = P.tune_postprocess(meta, paths, a.encoders, n_images=a.tune_images,
-                                         grid={"t_low": [0.3], "t_high": [0.5], "join_px": [0, 8],
-                                               "t_core": [0.4], "min_area": [30]} if a.smoke else None)
-        print("best post-processing:", pc.to_dict(), f"keep-all PQ {results[0][0]:.4f}")
+        grid = json.loads(a.grid.read_text()) if a.grid else None
+        if a.smoke:
+            grid = {"t_low": [0.3], "t_high": [0.5], "join_px": [0, 8], "t_core": [0.4], "min_area": [30]}
+        blends = grid.pop("blends", None) if grid else None
+        pc, results = P.tune_postprocess(meta, paths, a.encoders, grid=grid, n_images=a.tune_images,
+                                         blends=blends, rerank=a.rerank, workers=a.cpu_workers)
+        print("best post-processing:", pc.to_dict(), f"score {results[0][0]:.4f}")
         P.save_json(pc.to_dict(), pc_file)
 
     if "rescore" in a.stages:
-        pc = PostConfig(**__import__("json").loads(pc_file.read_text())) if pc_file.exists() else PostConfig()
-        r, info = P.fit_rescorer(meta, paths, a.encoders, pc)
+        pc = PostConfig(**json.loads(pc_file.read_text())) if pc_file.exists() else PostConfig()
+        r, info = P.fit_rescorer(meta, paths, a.encoders, pc, workers=a.cpu_workers)
         r.save(paths.weights / "rescorer.pkl")
         P.save_json(pc.to_dict(), pc_file)
         P.save_json({k: v for k, v in info.items() if k != "oof_pred"}, paths.weights / "cv_report.json")
@@ -85,7 +93,7 @@ def main():
               f"(keep-all {info['keep_all_pq']:.4f}, oracle {info['oracle_pq']:.4f})  exact {info['exact_cv']}")
 
     if "predict" in a.stages:
-        pc = PostConfig(**__import__("json").loads(pc_file.read_text()))
+        pc = PostConfig(**json.loads(pc_file.read_text()))
         r = Rescorer.load(paths.weights / "rescorer.pkl")
         P.predict_test(paths, a.encoders, pc, r, a.out, tta=a.tta)
         print(validate_submission(a.out, [s for s, _ in list_test(paths.data_root)]))

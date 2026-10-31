@@ -76,6 +76,15 @@ kaggle competitions submissions filament-segmentation-2026
 kaggle competitions leaderboard filament-segmentation-2026 --show
 ```
 
+## Rebuilding the local CPU environment (container may be reset)
+
+```bash
+pip install -U kaggle segmentation-models-pytorch timm pycocotools opencv-python-headless scikit-learn scipy matplotlib pytest
+mkdir -p work/data && kaggle competitions download filament-segmentation-2026 -p work/data
+cd work/data && unzip -q filament-segmentation-2026.zip -d raw && rm filament-segmentation-2026.zip && cd ../..
+python scripts/run_pipeline.py --stages prepare --data work/data/raw/MAGFiLO_1.0_Kaggle_2026 --img-size 256
+```
+
 ## Next step
 
 When both kernels finish, put both outputs in one session (save them as a dataset, or attach the

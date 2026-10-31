@@ -60,6 +60,7 @@ class PostConfig:
     min_area: int = 30      # px at 2048 resolution
     t_core: float = 0.4     # final mask = candidate pixels with prob above this
     tau: float = 0.22       # rescorer keep threshold (expected PQ gain), ~PQ/2
+    family_weights: dict | None = None  # {encoder: weight} for the probability blend; None = equal
 
     def to_dict(self) -> dict:
         return asdict(self)

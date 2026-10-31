@@ -1,0 +1,14 @@
+{
+  "id": "vanshh02/filament-infer",
+  "title": "filament-infer",
+  "code_file": "infer.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": ["vanshh02/filament-seg-code"],
+  "competition_sources": ["filament-segmentation-2026"],
+  "kernel_sources": ["vanshh02/filament-train-efficientnet-b3", "vanshh02/filament-train-resnet34"]
+}

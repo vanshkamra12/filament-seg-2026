@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import itertools
 import json
+import multiprocessing as mp
+import os
 import random
 import time
 from pathlib import Path
 
 import numpy as np
 import torch
+from pycocotools import mask as mask_utils
 from torch.utils.data import DataLoader
 
 from .config import FULL_SIZE, Paths, PostConfig, TrainConfig
@@ -17,7 +20,7 @@ from .data import Observation, list_test, load_pickle, load_train, make_folds, r
 from .dataset import CropDataset, build_cache, cache_paths
 from .metrics import pq_dataset
 from .model import BceDiceLoss, build_model, load_checkpoint, predict_prob, save_checkpoint
-from .postprocess import candidate_rles, candidates, features, upsample
+from .postprocess import candidate_rles, candidates, features, label_low, select, upsample
 from .preprocess import make_planes
 from .rescorer import CandidateTable, Rescorer, candidate_targets, pq_of
 from .rle import write_submission
@@ -143,28 +146,59 @@ def write_oof(ck_path: Path, va: list[Observation], paths: Paths, tag: str, tta:
 
 # ---------------------------------------------------------------- 3. candidates + tuning
 
-def oof_prob(stem: str, paths: Paths, tags: list[str]) -> np.ndarray:
-    """Equal-weight blend of the out-of-fold maps of several model families."""
-    return np.mean([np.load(paths.oof / t / f"{stem}.npy").astype(np.float32) for t in tags], axis=0)
+def blend(maps: dict[str, np.ndarray], weights: dict | None = None) -> np.ndarray:
+    """Weighted mean of per-family probability maps (equal weights when ``weights`` is None)."""
+    w = {t: (1.0 if weights is None else float(weights.get(t, 0.0))) for t in maps}
+    tot = sum(w.values())
+    return sum(w[t] * maps[t].astype(np.float32) for t in maps) / max(tot, 1e-9)
+
+
+def oof_maps(stem: str, paths: Paths, tags: list[str]) -> dict[str, np.ndarray]:
+    return {t: np.load(paths.oof / t / f"{stem}.npy") for t in tags}
+
+
+def oof_prob(stem: str, paths: Paths, tags: list[str], weights: dict | None = None) -> np.ndarray:
+    """Blend of the out-of-fold maps of several model families."""
+    return blend(oof_maps(stem, paths, tags), weights)
+
+
+# Work shared with forked worker processes (set before the pool starts, read-only there).
+_CTX: dict = {}
+
+
+def _pool_map(fn, items: list, workers: int | None):
+    workers = workers or min(os.cpu_count() or 1, 8)
+    if workers <= 1 or len(items) < 2:
+        return [fn(i) for i in items]
+    with mp.get_context("fork").Pool(workers) as pool:
+        return pool.map(fn, items, chunksize=1)
+
+
+def _table_rows(i: int):
+    meta, paths, tags, pc = _CTX["meta"], _CTX["paths"], _CTX["tags"], _CTX["pc"]
+    o = _CTX["obs"][i]
+    prob = upsample(oof_prob(o.stem, paths, tags, pc.family_weights))
+    cands = candidates(prob, pc)
+    rles = candidate_rles(cands)
+    f = features(prob, cands, read_gray(o.image_path), meta["disks"][o.stem], pc)
+    si, ti = candidate_targets(rles, o.gt_rles)
+    return o.stem, f, si, ti, rles
 
 
 def build_table(meta: dict, paths: Paths, tags: list[str], pc: PostConfig,
-                stems: list[str] | None = None) -> tuple[CandidateTable, dict]:
+                stems: list[str] | None = None, workers: int | None = None) -> tuple[CandidateTable, dict]:
     """Candidates, features and exact PQ bookkeeping for every OOF image."""
-    obs = [o for o in meta["obs"] if stems is None or o.stem in set(stems)]
+    keep = None if stems is None else set(stems)
+    obs = [o for o in meta["obs"] if keep is None or o.stem in keep]
+    _CTX.update(meta=meta, paths=paths, tags=tags, pc=pc, obs=obs)
+    rows = _pool_map(_table_rows, list(range(len(obs))), workers)
     X, s, t, n, g, st, rles_by_stem = [], [], [], [], [], [], {}
-    G = 0
-    for o in obs:
-        prob = upsample(oof_prob(o.stem, paths, tags))
-        cands = candidates(prob, pc)
-        rles = candidate_rles(cands)
-        rles_by_stem[o.stem] = rles
-        f = features(prob, cands, read_gray(o.image_path), meta["disks"][o.stem], pc)
-        si, ti = candidate_targets(rles, o.gt_rles)
+    for o, (stem, f, si, ti, rles) in zip(obs, rows):
+        rles_by_stem[stem] = rles
         X.append(f), s.append(si), t.append(ti)
-        n.append(np.full(len(rles), o.n_sets)), g.append(np.full(len(rles), meta["folds"][o.stem]))
-        st.append(np.full(len(rles), o.stem, dtype=object))
-        G += sum(len(x) for x in o.gt_rles)
+        n.append(np.full(len(rles), o.n_sets)), g.append(np.full(len(rles), meta["folds"][stem]))
+        st.append(np.full(len(rles), stem, dtype=object))
+    G = sum(len(x) for o in obs for x in o.gt_rles)
     cat = lambda a, dt=None: np.concatenate(a).astype(dt) if a else np.zeros(0, dt)
     tab = CandidateTable(np.concatenate(X) if X else np.zeros((0, 18), np.float32),
                          cat(s, np.float64), cat(n, np.int32), cat(t, np.int32), cat(g, np.int32),
@@ -172,32 +206,108 @@ def build_table(meta: dict, paths: Paths, tags: list[str], pc: PostConfig,
     return tab, rles_by_stem
 
 
-def tune_postprocess(meta: dict, paths: Paths, tags: list[str], grid: dict | None = None,
-                     n_images: int = 150, seed: int = 0, log=print) -> tuple[PostConfig, list]:
-    """Grid search of candidate settings on a sample of OOF images, scored by the PQ
-    reached with the best area-free keep rule (an oracle-free proxy: keep all candidates
-    whose core area exceeds min_area)."""
-    grid = grid or {"t_low": [0.25, 0.3, 0.35], "t_high": [0.5, 0.6], "join_px": [0, 6, 12],
-                    "t_core": [0.35, 0.45], "min_area": [30, 100, 250]}
-    rng = np.random.default_rng(seed)
-    stems = [o.stem for o in meta["obs"]]
-    stems = list(rng.choice(stems, size=min(n_images, len(stems)), replace=False))
-    results = []
+DEFAULT_GRID = {"t_low": [0.2, 0.25, 0.3, 0.35], "t_high": [0.45, 0.5, 0.6, 0.7],
+                "join_px": [0, 4, 8, 12, 16], "t_core": [0.3, 0.35, 0.4, 0.45, 0.5],
+                "min_area": [30, 100, 250]}
+
+
+def _grid_configs(grid: dict) -> list[PostConfig]:
     keys = list(grid)
-    for vals in itertools.product(*grid.values()):
-        pc = PostConfig(**dict(zip(keys, vals)))
-        if pc.t_low > pc.t_core or pc.t_core > pc.t_high:
-            continue
-        tab, _ = build_table(meta, paths, tags, pc, stems)
-        pq = pq_of(np.ones(len(tab.y), bool), tab)
-        results.append((pq, pc))
-        log(f"  {pc.to_dict()} -> keep-all PQ {pq:.4f}")
+    pcs = [PostConfig(**dict(zip(keys, v))) for v in itertools.product(*grid.values())]
+    return [pc for pc in pcs if pc.t_low <= pc.t_core <= pc.t_high]
+
+
+def _gt_label_maps(o: Observation) -> list[tuple[np.ndarray, np.ndarray]]:
+    """Per annotation set: a label map (0 = background) and the area of each label.
+    Filaments of one set practically never overlap (~1e-5 of the pixels), so this is exact
+    for tuning; the rescorer stage uses the exact RLE metric."""
+    out = []
+    for gt in o.gt_rles:
+        lab = np.zeros((FULL_SIZE, FULL_SIZE), np.int32)
+        for j, r in enumerate(gt, start=1):
+            lab[mask_utils.decode(r).astype(bool)] = j
+        out.append((lab, np.bincount(lab.ravel(), minlength=len(gt) + 1)))
+    return out
+
+
+def _sum_matched_iou(cands: list, gts: list) -> float:
+    """Sum over candidates and annotation sets of the matched IoU (IoU > 0.5 is unique)."""
+    tot = 0.0
+    for sl, core in cands:
+        a = core.sum()
+        for lab, areas in gts:
+            c = np.bincount(lab[sl][core], minlength=len(areas))
+            c[0] = 0
+            j = int(c.argmax())
+            if c[j]:
+                iou = c[j] / (a + areas[j] - c[j])
+                if iou > 0.5:
+                    tot += iou
+    return tot
+
+
+def _tune_image(i: int) -> np.ndarray:
+    """-> (n_blends, n_configs, 2): summed matched IoU and summed n_sets of keep-all candidates."""
+    o, pcs, blends = _CTX["obs"][i], _CTX["pcs"], _CTX["blends"]
+    maps = oof_maps(o.stem, _CTX["paths"], _CTX["tags"])
+    gts = _gt_label_maps(o)
+    by_label: dict[tuple, list[int]] = {}
+    for ci, pc in enumerate(pcs):
+        by_label.setdefault((pc.t_low, pc.join_px), []).append(ci)
+    out = np.zeros((len(blends), len(pcs), 2))
+    for bi, w in enumerate(blends):
+        prob = upsample(blend(maps, w))
+        for (t_low, join_px), cis in by_label.items():
+            labels, _ = label_low(prob, t_low, join_px)
+            for ci in cis:
+                cands = select(prob, labels, pcs[ci])
+                out[bi, ci] = _sum_matched_iou(cands, gts), len(cands) * o.n_sets
+    return out
+
+
+def tune_postprocess(meta: dict, paths: Paths, tags: list[str], grid: dict | None = None,
+                     n_images: int = 150, seed: int = 0, log=print, blends: list | None = None,
+                     rerank: int = 0, workers: int | None = None) -> tuple[PostConfig, list]:
+    """Grid search of candidate settings (and family blend weights) on a sample of OOF images.
+
+    Every image is processed once for the whole grid; settings that share t_low and join_px
+    share one labelling. The score is keep-all PQ (no rescorer). With ``rerank`` > 0 the best
+    settings are re-scored by the rescorer's cross-validated PQ on all OOF images, which is
+    the quantity that is finally optimised.
+    """
+    pcs = _grid_configs(grid or DEFAULT_GRID)
+    blends = blends or [None]
+    rng = np.random.default_rng(seed)
+    obs = list(meta["obs"])
+    if n_images and n_images < len(obs):
+        obs = [obs[i] for i in sorted(rng.choice(len(obs), size=n_images, replace=False))]
+    _CTX.update(paths=paths, tags=tags, obs=obs, pcs=pcs, blends=blends)
+    t0 = time.time()
+    acc = np.sum(_pool_map(_tune_image, list(range(len(obs))), workers), axis=0)
+    G = sum(len(x) for o in obs for x in o.gt_rles)
+    pq = acc[..., 0] / (0.5 * acc[..., 1] + 0.5 * G)
+    log(f"  tuned {len(blends)} blends x {len(pcs)} settings on {len(obs)} images in {time.time() - t0:.0f}s")
+    results = []
+    for bi, w in enumerate(blends):
+        for ci, pc in enumerate(pcs):
+            results.append((float(pq[bi, ci]), PostConfig(**{**pc.to_dict(), "family_weights": w})))
     results.sort(key=lambda r: -r[0])
+    for q, pc in results[:10]:
+        log(f"  {pc.to_dict()} -> keep-all PQ {q:.4f}")
+    if rerank:
+        scored = []
+        for q, pc in results[:rerank]:
+            _, info = fit_rescorer(meta, paths, tags, pc, workers=workers)
+            scored.append((info["cv_pq"], pc))
+            log(f"  rerank {pc.to_dict()} keep-all {q:.4f} -> rescorer CV PQ {info['cv_pq']:.4f}")
+        scored.sort(key=lambda r: -r[0])
+        return scored[0][1], scored + results[rerank:]
     return results[0][1], results
 
 
-def fit_rescorer(meta: dict, paths: Paths, tags: list[str], pc: PostConfig) -> tuple[Rescorer, dict]:
-    tab, rles = build_table(meta, paths, tags, pc)
+def fit_rescorer(meta: dict, paths: Paths, tags: list[str], pc: PostConfig,
+                 workers: int | None = None) -> tuple[Rescorer, dict]:
+    tab, rles = build_table(meta, paths, tags, pc, workers=workers)
     r = Rescorer()
     info = r.fit(tab)
     # cross-check the bookkeeping against the exact metric on the kept OOF candidates
@@ -227,16 +337,17 @@ def load_families(weights_dir: Path, tags: list[str], dev: str) -> dict[str, lis
     return fam
 
 
-def predict_image(img: np.ndarray, families: dict, tta: int, dev: str) -> tuple[np.ndarray, tuple]:
-    """Full-resolution probability (families averaged with equal weight) and the disk."""
-    probs, disk, planes_by_size = [], None, {}
-    for members in families.values():
+def predict_image(img: np.ndarray, families: dict, tta: int, dev: str,
+                  weights: dict | None = None) -> tuple[np.ndarray, tuple]:
+    """Full-resolution probability (families blended with ``weights``) and the disk."""
+    probs, disk, planes_by_size = {}, None, {}
+    for tag, members in families.items():
         size = members[0][1]["img_size"]
         if size not in planes_by_size:
             planes_by_size[size], d = make_planes(img, size)
             disk = (d.cx, d.cy, d.r)
-        probs.append(upsample(predict_prob([m for m, _ in members], planes_by_size[size], tta, dev)))
-    return np.mean(probs, axis=0), disk
+        probs[tag] = upsample(predict_prob([m for m, _ in members], planes_by_size[size], tta, dev))
+    return blend(probs, weights), disk
 
 
 def predict_test(paths: Paths, tags: list[str], pc: PostConfig, rescorer: Rescorer,
@@ -248,7 +359,7 @@ def predict_test(paths: Paths, tags: list[str], pc: PostConfig, rescorer: Rescor
     t0 = time.time()
     for i, (stem, path) in enumerate(tests):
         img = read_gray(path)
-        prob, disk = predict_image(img, families, tta, dev)
+        prob, disk = predict_image(img, families, tta, dev, pc.family_weights)
         cands = candidates(prob, pc)
         keep = rescorer.keep(features(prob, cands, img, disk, pc))
         for (sl, core), k in zip(cands, keep):

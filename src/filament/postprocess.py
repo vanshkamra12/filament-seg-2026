@@ -25,16 +25,21 @@ def upsample(prob: np.ndarray, size: int = FULL_SIZE) -> np.ndarray:
     return cv2.resize(prob.astype(np.float32), (size, size), interpolation=cv2.INTER_LINEAR)
 
 
-def candidates(prob: np.ndarray, pc: PostConfig) -> list[tuple[tuple[slice, slice], np.ndarray]]:
-    """-> list of (bounding slices, core mask inside the slices), one per candidate."""
-    low = prob > pc.t_low
-    if pc.join_px > 0:
-        k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * pc.join_px + 1, 2 * pc.join_px + 1))
+def label_low(prob: np.ndarray, t_low: float, join_px: int) -> tuple[np.ndarray, int]:
+    """Connected support regions (prob > t_low); fragments closer than join_px share a label."""
+    low = prob > t_low
+    if join_px > 0:
+        k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * join_px + 1, 2 * join_px + 1))
         grouped = cv2.dilate(low.astype(np.uint8), k) > 0
         labels, n = ndi.label(grouped, structure=np.ones((3, 3)))
         labels = labels * low
     else:
         labels, n = ndi.label(low, structure=np.ones((3, 3)))
+    return labels, n
+
+
+def select(prob: np.ndarray, labels: np.ndarray, pc: PostConfig) -> list[tuple[tuple[slice, slice], np.ndarray]]:
+    """Regions with a seed above t_high; core = pixels above t_core, at least min_area of them."""
     out = []
     for i, sl in enumerate(ndi.find_objects(labels), start=1):
         if sl is None:
@@ -48,6 +53,11 @@ def candidates(prob: np.ndarray, pc: PostConfig) -> list[tuple[tuple[slice, slic
             continue
         out.append((sl, core))
     return out
+
+
+def candidates(prob: np.ndarray, pc: PostConfig) -> list[tuple[tuple[slice, slice], np.ndarray]]:
+    """-> list of (bounding slices, core mask inside the slices), one per candidate."""
+    return select(prob, label_low(prob, pc.t_low, pc.join_px)[0], pc)
 
 
 def _elongation(mask: np.ndarray) -> float:
