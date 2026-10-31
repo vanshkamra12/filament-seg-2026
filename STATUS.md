@@ -7,7 +7,8 @@ Best verified: OOF PQ 0.4393, public LB 0.39 (rank 274). Realistic honest target
 Daily submission limit 5; submit only when OOF PQ beats the best submitted one.
 
 Kernels and what to do when each finishes:
-1. `filament-gong-fetch` (CPU): read the log (check.json: archive JPEG vs competition JPEG; number of
+1. ~~`filament-gong-fetch`~~ DONE: 0 frames, NSO hosts unreachable from Kaggle (see E9). Pilot on hold until
+   `gong2.nso.edu` is allowed in this environment's network settings. Old plan: read the log (check.json: archive JPEG vs competition JPEG; number of
    frames). Then version the code dataset and push `kaggle/pilot_neighbors` (resnet34 folds 0 and 3
    with label transfer, ~4.5 GPU-h).
 2. `filament-tune` v2 (CPU, extended grid): compare its CV with 0.4393 (v1). If better by > 0.002,
