@@ -1,0 +1,55 @@
+# Experiment ledger
+
+All scores are pooled out-of-fold PQ over every (image, annotation set) pair, 5 week-grouped folds,
+707 observations, exactly the host's self-evaluation protocol (verified against its notebook:
+per annotator-image, IoU > 0.5 hits; with disjoint predictions this equals our one-to-one metric).
+The rescorer's CV differs by ~0.001 between scikit-learn versions, so differences below ~0.002 are noise.
+Public LB = ~50 % of the 180 test images, shown to 2 decimals.
+
+## Facts that frame the target (research, 2026-10-31)
+
+- Host announcements: "some participants are hacking the system"; "any PQ > 0.35 is of great value";
+  the leaderboard will be cleaned after the deadline; final ranking = rubric (70 % quantitative incl.
+  PQ, Dice/IoU distributions, one-to-many/many-to-one; 30 % qualitative: pipeline, mask morphology,
+  code quality), reproducible notebook with weights in the repo.
+- Forum: the 0.55 cluster comes from a public notebook that leaks test labels (MAGFiLO); the 0.70
+  claim was not reproducible (old Dice metric). Honest teams report local 0.46-0.49, LB 0.40-0.41.
+  Our LB/CV gap (0.39 vs 0.439) matches theirs.
+- The self-evaluation metric counts every pair with IoU > 0.5 as a TP, so duplicated predictions would
+  inflate PQ. Not used: it is exactly the kind of "shortcut" the hosts say they detect.
+- Allowed by host rulings: label transfer to GONG frames minutes from a training frame (748045),
+  unlabelled GONG frames for pretraining (744047), magnetograms as a training-only signal (743521);
+  NOT allowed: extra frames at inference (743385), the public MAGFiLO annotations.
+- Test images are interleaved with training dates (63/180 within 24 h of a training frame), so the
+  week-grouped CV is conservative; LB is nevertheless lower, i.e. test annotations differ in some
+  undisclosed way (hosts declined to say). Not probed.
+- Working at 1024 px caps PQ at 0.976 (GT masks down/up-sampled vs themselves): resolution is not
+  the bottleneck.
+
+## Results
+
+| ID | Change | OOF PQ | Public LB | Decision |
+|---|---|---|---|---|
+| E0 | effb3 + r34 U-Nets, default post-processing, equal blend | 0.4359 | | baseline |
+| E1 | tuned grid (1080 settings x 3 blends, rerank by rescorer CV) | 0.4393 | 0.39 | submitted |
+| E2 | effb3 alone / r34 alone (tuned settings) | 0.4312 / 0.4355 | | ensemble helps |
+| E3 | grow/erode final masks by 1-2 px | 0.411-0.422 | | rejected |
+| E4 | rescorer features v2 (family agreement, thinness, width, site, year) | +0.0006 | | rejected (noise) |
+| E5 | rescorer: classifier target, slower lr, seed averaging | within 0.001 | | rejected |
+| E6 | rescorer: shallow trees (15 leaves, 80/leaf) | +0.002 (both feature sets) | | adopted |
+| E7 | watershed split of regions with 2+ seeds (split_t 0.8/0.9/0.95) | 0.433/0.431/0.428 vs 0.441 | | rejected: splits filaments annotators keep whole |
+
+## Error analysis (E1 settings)
+
+34.7 % of GT filaments are unmatched: 1296 overlapped by one candidate with IoU <= 0.5 (478 partial,
+453 too big of which 282 merge two GT), 1037 never fired (max prob < 0.7, median area 583 px),
+327 fragmented (median area 4196 px), 189 fired but filtered. GT < 300 px: 76 % missed.
+Conclusion: post-processing is saturated (~0.44); gains must come from better probability maps.
+
+## Next (ranked by expected gain per GPU-hour)
+
+1. Label transfer to neighbouring GONG frames (more real views of every labelled filament): pilot on
+   2 folds of resnet34, compare with the same folds without it.
+2. Third family tu-convnext_tiny (running) -> 3-family blend.
+3. Longer training (val PQ still rising at epoch 30 for resnet34).
+4. Full-data refits for the final models (test is interleaved with training dates).
