@@ -8,7 +8,16 @@
   "enable_gpu": true,
   "enable_internet": true,
   "machine_shape": "NvidiaTeslaT4",
-  "dataset_sources": ["vanshh02/filament-seg-code"],
-  "competition_sources": ["filament-segmentation-2026"],
-  "kernel_sources": ["vanshh02/filament-train-efficientnet-b3", "vanshh02/filament-train-resnet34", "vanshh02/filament-tune"]
+  "dataset_sources": [
+    "vanshh02/filament-seg-code"
+  ],
+  "competition_sources": [
+    "filament-segmentation-2026"
+  ],
+  "kernel_sources": [
+    "vanshh02/filament-train-efficientnet-b3",
+    "vanshh02/filament-train-resnet34",
+    "vanshh02/filament-train-convnext-tiny",
+    "vanshh02/filament-tune"
+  ]
 }
