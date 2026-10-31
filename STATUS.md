@@ -1,5 +1,16 @@
 # Status — 2026-10-31
 
+## Update 2026-10-31 15:00 UTC
+
+- `filament-train-efficientnet-b3`: **COMPLETE** in 7.5 h (batch 8, 30 epochs, ImageNet weights).
+  Best validation PQ per fold: 0.387 / 0.407 / 0.387 / 0.393 / 0.388 (mean 0.392; resnet34 mean 0.381).
+- In flight:
+  - `vanshh02/filament-tune` (CPU, no GPU quota): grid + blend + rescorer + ablation + figures.
+  - `vanshh02/filament-train-convnext-tiny` (GPU T4 x2): third family, tu-convnext_tiny, lr 2e-4,
+    up to 40 epochs, 9 h session budget. https://www.kaggle.com/code/vanshh02/filament-train-convnext-tiny
+- Planned: `vanshh02/filament-infer` (GPU) after the tune kernel; a 3-family tune + infer after convnext.
+- Still blocked on downloads from `www.kaggleusercontent.com` (see below).
+
 ## Update 2026-10-31 12:55 UTC
 
 - `filament-train-resnet34`: **COMPLETE** in 6.1 h (batch 8, 30 epochs, ImageNet weights loaded).
