@@ -1,0 +1,87 @@
+# Status — 2026-10-31
+
+## Running now (Kaggle, GPU T4 x2, internet on, private)
+
+| Kernel | Encoder | URL | Pushed (UTC) |
+|---|---|---|---|
+| `vanshh02/filament-train-efficientnet-b3` | efficientnet-b3, folds 0-4 | https://www.kaggle.com/code/vanshh02/filament-train-efficientnet-b3 | 2026-10-31 06:36 |
+| `vanshh02/filament-train-resnet34` | resnet34, folds 0-4 | https://www.kaggle.com/code/vanshh02/filament-train-resnet34 | 2026-10-31 06:37 |
+
+Both were `RUNNING` right after the push. Each session:
+
+1. installs `segmentation-models-pytorch`, copies the code from the private dataset
+   [`vanshh02/filament-seg-code`](https://www.kaggle.com/datasets/vanshh02/filament-seg-code) to
+   `/kaggle/working/code`, and finds the competition data under `/kaggle/input`;
+2. runs the `prepare` stage once at 1024 px (cache kept in `/tmp`, so it's not part of the output);
+3. benchmarks training on both GPUs (batch 8, falls back to 6 or 4 on out-of-memory) and picks the
+   epoch count (6-30, 300 steps of batch 8 each) so 3 folds fit in about 10 h;
+4. trains folds 0-2 on GPU 0 and folds 3-4 on GPU 1 in parallel (`CUDA_VISIBLE_DEVICES`). Each fold
+   also has a hard time budget (`--fold-hours`): training stops early and keeps the best checkpoint.
+
+Expected end: about 10 h after the push (around 16:40 UTC on Oct 31). The chosen plan (batch,
+epochs, measured s/step) is printed in the log and saved in `train_summary.json`.
+
+Output in `/kaggle/working`: `weights/<encoder>/fold{0..4}.pt`, `work/oof/<encoder>/*.npy`
+(707 out-of-fold maps), `work/train_meta.pkl`, `logs/gpu{0,1}.log`, `train_summary.json`.
+
+GPU quota: 30 h/week (refreshes 2026-11-07 00:00 UTC). These two runs use about 20 h, which leaves
+about 10 h for the tune + rescore + predict session.
+
+## Leaderboard (public, 2026-10-31 06:00 UTC)
+
+- Team **Poker-Coder** (`vanshh02`): rank **376 / 1292**, best public PQ **0.37**
+  (`submission_cascade_v2.csv` / `_v3.csv`, 2026-09-17). There are 8 submissions in total.
+- Top of the board: 0.70 (IONode Online), 0.64, then 0.62 (four teams). 20th place is 0.56.
+- Your other account `vanshkamra` ("Vansh Kamra") is at rank 783 with 0.33. Kaggle forbids
+  submitting from multiple accounts, so make sure that account doesn't submit any more.
+
+## Checks done in this session
+
+- Real data: 707 observations, 1154 annotation sets, 8199 filaments, 180 test images. Decoded mask
+  areas equal the JSON `area` sum exactly, all dates parse, folds are 142/142/141/141/141 and no
+  week spans two folds. No loader change was needed (`.jpeg` files, string image ids and chirality
+  category ids are handled as-is; categories, bboxes and spines are never read).
+- `pytest`: 6 passed. CPU crash test (1 fold, 1 epoch, 4 steps, 256/192, no pretrained) passed
+  for efficientnet-b3 and resnet34, and so did a local dry run of the kernel script with tiny settings.
+
+## Commands
+
+Status:
+```bash
+kaggle kernels status vanshh02/filament-train-efficientnet-b3
+kaggle kernels status vanshh02/filament-train-resnet34
+```
+
+Logs (live or after the run):
+```bash
+kaggle kernels logs vanshh02/filament-train-efficientnet-b3 | grep -v Warning | tail -40
+```
+
+Download outputs once a kernel is `COMPLETE`:
+```bash
+kaggle kernels output vanshh02/filament-train-efficientnet-b3 -p work/kaggle_out/effb3
+kaggle kernels output vanshh02/filament-train-resnet34 -p work/kaggle_out/r34
+```
+
+Re-upload the code after changing it, then re-run a kernel:
+```bash
+kaggle datasets version -p <staging dir with dataset-metadata.json> -r zip -m "update"
+kaggle kernels push -p kaggle/train_efficientnet-b3
+```
+
+Quota and leaderboard:
+```bash
+kaggle quota
+kaggle competitions submissions filament-segmentation-2026
+kaggle competitions leaderboard filament-segmentation-2026 --show
+```
+
+## Next step
+
+When both kernels finish, put both outputs in one session (save them as a dataset, or attach the
+two kernels' outputs as inputs) and run:
+```bash
+python scripts/run_pipeline.py --stages prepare tune rescore predict \
+    --work /kaggle/working/work --weights /kaggle/working/weights
+```
+That needs `work/oof/{efficientnet-b3,resnet34}` and `weights/{efficientnet-b3,resnet34}` side by side.

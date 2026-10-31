@@ -45,6 +45,7 @@ class TrainConfig:
     seed: int = 42
     val_every: int = 2                    # epochs between validation PQ checks
     tta: int = 8                          # views for out-of-fold predictions (1, 4 or 8)
+    max_hours: float | None = None        # stop a fold early (best checkpoint kept) to fit a session
 
     def to_dict(self) -> dict:
         return asdict(self)

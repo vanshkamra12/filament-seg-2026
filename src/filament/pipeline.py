@@ -90,6 +90,7 @@ def train_fold(meta: dict, fold: int, cfg: TrainConfig, paths: Paths, tag: str |
     ck_path = paths.weights / tag / f"fold{fold}.pt"
     best, history = -1.0, []
     pc = PostConfig()
+    t_start = time.time()
 
     for ep in range(cfg.epochs):
         ds.epoch = ep
@@ -108,7 +109,10 @@ def train_fold(meta: dict, fold: int, cfg: TrainConfig, paths: Paths, tag: str |
             sched.step()
             run += loss.item()
         msg = f"[{tag} f{fold}] epoch {ep + 1}/{cfg.epochs} loss {run / max(len(dl), 1):.4f} {time.time() - t0:.0f}s"
-        if (ep + 1) % cfg.val_every == 0 or ep == cfg.epochs - 1:
+        # stop when another epoch (plus a validation) would not fit in the time budget
+        out_of_time = cfg.max_hours is not None and \
+            time.time() - t_start + 1.5 * (time.time() - t0) > cfg.max_hours * 3600
+        if (ep + 1) % cfg.val_every == 0 or ep == cfg.epochs - 1 or out_of_time:
             pq = validate(model, va, paths, cfg.img_size, pc, dev)
             history.append((ep + 1, pq))
             msg += f" val PQ {pq:.4f}"
@@ -119,6 +123,9 @@ def train_fold(meta: dict, fold: int, cfg: TrainConfig, paths: Paths, tag: str |
                                                  "config": cfg.to_dict()})
                 msg += " *"
         log(msg)
+        if out_of_time and ep < cfg.epochs - 1:
+            log(f"[{tag} f{fold}] time budget of {cfg.max_hours:.2f} h reached, stopping after epoch {ep + 1}")
+            break
 
     write_oof(ck_path, va, paths, tag, cfg.tta)
     return {"fold": fold, "best_val_pq": best, "history": history, "checkpoint": str(ck_path)}

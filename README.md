@@ -60,7 +60,10 @@ jupyter nbconvert --to notebook --execute notebooks/pipeline.ipynb   # writes su
 
 ## Train on Kaggle (free GPU)
 
-Kaggle gives ~30 GPU hours a week and 12 hours per session, so split the work:
+Kaggle gives ~30 GPU hours a week and 12 hours per session, so split the work. Steps 1-3 are
+automated by the script kernels in `kaggle/` (one per encoder, pushed with
+`kaggle kernels push -p kaggle/train_<encoder>`; they size epochs from a GPU benchmark and train
+folds 0-2 / 3-4 on the two T4s in parallel). `scripts/bench_train.py` and `--fold-hours` support that.
 
 1. Upload this repo as a Kaggle **Dataset** (or `git clone` it in a notebook with Internet on).
 2. New notebook → *Add data* → the competition data and your repo → Accelerator **GPU T4 ×2**,
