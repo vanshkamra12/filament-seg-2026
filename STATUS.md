@@ -15,7 +15,10 @@ Kernels and what to do when each finishes:
    push `filament-infer` again with it and submit.
 3. `filament-train-convnext-tiny` (GPU): read per-fold val PQ. Then run the tune kernel with three
    families (ENCODERS + blends in tune.py/grid.json, infer.py ENCODERS) and, if CV improves, infer + submit.
-4. `filament-pilot-neighbors` (GPU): compare folds 0 and 3 with the original resnet34 maps at fixed
+4. `filament-pilot-long` (GPU, pushed 21:00): resnet34 folds 0 and 3 for 45 epochs. Compare those folds
+   with the 30-epoch maps at the E1 settings (download OOF, keep-all + rescorer PQ on those folds); if
+   better, use longer schedules for the retraining after the quota reset.
+5. (on hold) `filament-pilot-neighbors` (GPU): compare folds 0 and 3 with the original resnet34 maps at fixed
    post-processing. If label transfer helps, retrain the best families with it after the quota resets
    (2026-11-07 00:00 UTC, 30 GPU-h); otherwise retrain with longer schedules only.
 
