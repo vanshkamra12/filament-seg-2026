@@ -43,6 +43,7 @@ def main():
     ap.add_argument("--tune-images", type=int, default=150)
     ap.add_argument("--out", type=Path, default=Path("submission.csv"))
     ap.add_argument("--n-folds", type=int, default=5)
+    ap.add_argument("--fold-hours", type=float, default=None, help="time budget per fold (training stops early)")
     ap.add_argument("--no-pretrained", action="store_true", help="random encoder init (offline)")
     ap.add_argument("--smoke", action="store_true", help="tiny settings for a CPU check")
     a = ap.parse_args()
@@ -62,7 +63,7 @@ def main():
             cfg = TrainConfig(encoder=enc, encoder_weights=None if a.no_pretrained else "imagenet",
                               img_size=a.img_size, crop=a.crop, batch_size=a.bs, epochs=a.epochs,
                               steps_per_epoch=a.steps, tta=a.tta, num_workers=a.workers,
-                              val_every=1 if a.smoke else min(2, a.epochs))
+                              val_every=1 if a.smoke else min(2, a.epochs), max_hours=a.fold_hours)
             for f in a.folds:
                 print(P.train_fold(meta, f, cfg, paths))
 
