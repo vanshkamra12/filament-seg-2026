@@ -1,5 +1,23 @@
 # Status — 2026-10-31
 
+## Plan for the check-ins (2026-10-31 19:30 UTC) - see EXPERIMENTS.md for the ledger
+
+Best verified: OOF PQ 0.4393, public LB 0.39 (rank 274). Realistic honest target: LB ~0.45+
+(forum: honest teams 0.40-0.49; the 0.55-0.70 entries are leaks/old metric, see EXPERIMENTS.md).
+Daily submission limit 5; submit only when OOF PQ beats the best submitted one.
+
+Kernels and what to do when each finishes:
+1. `filament-gong-fetch` (CPU): read the log (check.json: archive JPEG vs competition JPEG; number of
+   frames). Then version the code dataset and push `kaggle/pilot_neighbors` (resnet34 folds 0 and 3
+   with label transfer, ~4.5 GPU-h).
+2. `filament-tune` v2 (CPU, extended grid): compare its CV with 0.4393 (v1). If better by > 0.002,
+   push `filament-infer` again with it and submit.
+3. `filament-train-convnext-tiny` (GPU): read per-fold val PQ. Then run the tune kernel with three
+   families (ENCODERS + blends in tune.py/grid.json, infer.py ENCODERS) and, if CV improves, infer + submit.
+4. `filament-pilot-neighbors` (GPU): compare folds 0 and 3 with the original resnet34 maps at fixed
+   post-processing. If label transfer helps, retrain the best families with it after the quota resets
+   (2026-11-07 00:00 UTC, 30 GPU-h); otherwise retrain with longer schedules only.
+
 ## Update 2026-10-31 18:38 UTC
 
 - **Submitted** `filament-infer` v1 output from vanshh02 ("U-Net effb3+r34 ensemble + PQ rescorer"):
