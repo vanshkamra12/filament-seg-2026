@@ -65,8 +65,7 @@ def main():
     if a.smoke:
         a.folds, a.no_pretrained = [0, 1], True
 
-    meta = P.prepare(paths, a.img_size, n_folds=n_folds,
-                     neighbor_dir=a.neighbors if "train" in a.stages else None)
+    meta = P.prepare(paths, a.img_size, n_folds=n_folds, neighbor_dir=a.neighbors)
 
     if "train" in a.stages:
         for enc in a.encoders:

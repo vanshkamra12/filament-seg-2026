@@ -24,6 +24,7 @@ MIN_EPOCHS, MAX_EPOCHS = 6, 40
 LR = 2e-4
 SAMPLES_PER_EPOCH = 300 * 8   # README setting: 300 steps of batch 8
 GPU_FOLDS = {0: [0, 1, 2], 1: [3, 4]}
+NEIGHBORS = False             # label transfer: use the filament-gong-fetch output for training
 WORKERS = 3                   # per training process (the T4 x2 machine has 4 CPUs)
 
 T0 = time.time()
@@ -89,6 +90,10 @@ def main():
     # 2. prepare once (annotations, folds, 1024 px cache), fetch ImageNet weights once
     pipe = [sys.executable, "-u", str(CODE / "scripts/run_pipeline.py"), "--data", str(data_root),
             "--work", str(WORK), "--weights", str(WEIGHTS)]
+    if NEIGHBORS:
+        nb = Path(glob.glob("/kaggle/input/**/manifest.json", recursive=True)[0]).parent
+        pipe += ["--neighbors", str(nb)]
+        log(f"neighbour frames from {nb}")
     sh(" ".join(pipe + ["--stages", "prepare"]))
     sh(f"{sys.executable} -c \"import sys; sys.path.insert(0, '{CODE / 'src'}'); "
        f"from filament.model import build_model; build_model('{ENCODER}', 'imagenet')\"")
@@ -144,7 +149,7 @@ def main():
                "hours": round((time.time() - T0) / 3600, 2)}
     (W / "train_summary.json").write_text(json.dumps(summary, indent=2))
     log(f"summary: {summary}")
-    if any(codes.values()) or len(cks) != 5:
+    if any(codes.values()) or len(cks) != sum(map(len, GPU_FOLDS.values())):
         raise SystemExit("training incomplete, see logs/")
 
 
