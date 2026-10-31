@@ -19,6 +19,7 @@ from .config import FULL_SIZE, Paths, PostConfig, TrainConfig
 from .data import Observation, find_image_dir, list_test, load_pickle, load_train, make_folds, read_gray, save_pickle
 from .dataset import CropDataset, build_cache, cache_paths
 from .metrics import pq_dataset
+from .neighbors import build_neighbor_cache
 from .model import BceDiceLoss, build_model, load_checkpoint, predict_prob, save_checkpoint
 from .postprocess import candidate_rles, candidates, features, label_low, select, upsample
 from .preprocess import make_planes
@@ -39,8 +40,10 @@ def seed_everything(seed: int) -> None:
 
 # ---------------------------------------------------------------- 1. preparation
 
-def prepare(paths: Paths, img_size: int = 1024, n_folds: int = 5, seed: int = 42) -> dict:
-    """Read annotations, build week-grouped folds and the preprocessed cache."""
+def prepare(paths: Paths, img_size: int = 1024, n_folds: int = 5, seed: int = 42,
+            neighbor_dir: Path | None = None) -> dict:
+    """Read annotations, build week-grouped folds and the preprocessed cache (plus, optionally,
+    label-transferred neighbour frames for training)."""
     meta_file = paths.work / "train_meta.pkl"
     if meta_file.exists():
         meta = load_pickle(meta_file)
@@ -53,6 +56,7 @@ def prepare(paths: Paths, img_size: int = 1024, n_folds: int = 5, seed: int = 42
         meta = {"obs": obs, "folds": make_folds(obs, n_folds, seed)}
         save_pickle(meta, meta_file)
     meta["disks"] = build_cache(meta["obs"], paths.cache, img_size)
+    meta["neighbors"] = build_neighbor_cache(meta, neighbor_dir, paths.cache, img_size) if neighbor_dir else {}
     obs = meta["obs"]
     print(f"{len(obs)} observations, {sum(o.n_sets for o in obs)} annotation sets, "
           f"{sum(len(s) for o in obs for s in o.gt_rles)} filaments")
@@ -85,8 +89,13 @@ def train_fold(meta: dict, fold: int, cfg: TrainConfig, paths: Paths, tag: str |
     tr = [o.stem for o in obs if folds[o.stem] != fold]
     va = [o for o in obs if folds[o.stem] == fold]
 
+    # neighbour frames only of training-fold observations, so validation stays unseen
+    tr_set = set(tr)
+    extra = [f for f, src in meta.get("neighbors", {}).items() if src in tr_set] if cfg.neighbor_frac else []
     ds = CropDataset(tr, paths.cache, cfg.img_size, cfg.crop, cfg.steps_per_epoch * cfg.batch_size,
-                     cfg.pos_crop_frac, seed=cfg.seed + 1000 * fold)
+                     cfg.pos_crop_frac, seed=cfg.seed + 1000 * fold, extra=extra, extra_frac=cfg.neighbor_frac)
+    if extra:
+        log(f"[{tag} f{fold}] {len(tr)} training observations + {len(extra)} neighbour frames")
     model = build_model(cfg.encoder, cfg.encoder_weights).to(dev)
     opt = torch.optim.AdamW(model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=cfg.lr, pct_start=0.1,

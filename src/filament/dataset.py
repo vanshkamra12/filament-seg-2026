@@ -44,8 +44,10 @@ class CropDataset(Dataset):
     """Random crops; most are centred on a filament pixel so the rare class is seen often."""
 
     def __init__(self, stems: list[str], cache: Path, size: int, crop: int, length: int,
-                 pos_frac: float = 0.75, augment: bool = True, seed: int = 0):
+                 pos_frac: float = 0.75, augment: bool = True, seed: int = 0,
+                 extra: list[str] | None = None, extra_frac: float = 0.0):
         self.stems, self.cache, self.size, self.crop = stems, cache, size, min(crop, size)
+        self.extra, self.extra_frac = extra or [], extra_frac  # label-transferred neighbour frames
         self.length, self.pos_frac, self.augment, self.seed = length, pos_frac, augment, seed
         self._pos: dict[str, np.ndarray] = {}
         self.epoch = 0  # set by the training loop so every epoch sees new crops
@@ -64,7 +66,8 @@ class CropDataset(Dataset):
 
     def __getitem__(self, idx: int):
         rng = np.random.default_rng((self.seed, self.epoch, idx))
-        stem = self.stems[rng.integers(len(self.stems))]
+        pool = self.extra if self.extra and rng.random() < self.extra_frac else self.stems
+        stem = pool[rng.integers(len(pool))]
         planes, target = self._load(stem)
         c, s = self.crop, self.size
         pos = self._positives(stem, target)

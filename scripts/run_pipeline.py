@@ -50,6 +50,9 @@ def main():
     ap.add_argument("--out", type=Path, default=Path("submission.csv"))
     ap.add_argument("--n-folds", type=int, default=5)
     ap.add_argument("--fold-hours", type=float, default=None, help="time budget per fold (training stops early)")
+    ap.add_argument("--neighbors", type=Path, default=None,
+                    help="folder with gong/*.jpg + manifest.json (label transfer, training only)")
+    ap.add_argument("--neighbor-frac", type=float, default=0.5)
     ap.add_argument("--no-pretrained", action="store_true", help="random encoder init (offline)")
     ap.add_argument("--smoke", action="store_true", help="tiny settings for a CPU check")
     a = ap.parse_args()
@@ -62,14 +65,16 @@ def main():
     if a.smoke:
         a.folds, a.no_pretrained = [0, 1], True
 
-    meta = P.prepare(paths, a.img_size, n_folds=n_folds)
+    meta = P.prepare(paths, a.img_size, n_folds=n_folds,
+                     neighbor_dir=a.neighbors if "train" in a.stages else None)
 
     if "train" in a.stages:
         for enc in a.encoders:
             cfg = TrainConfig(encoder=enc, encoder_weights=None if a.no_pretrained else "imagenet",
                               img_size=a.img_size, crop=a.crop, batch_size=a.bs, epochs=a.epochs,
                               steps_per_epoch=a.steps, lr=a.lr, tta=a.tta, num_workers=a.workers,
-                              val_every=1 if a.smoke else min(2, a.epochs), max_hours=a.fold_hours)
+                              val_every=1 if a.smoke else min(2, a.epochs), max_hours=a.fold_hours,
+                              neighbor_frac=a.neighbor_frac if a.neighbors else 0.0)
             for f in a.folds:
                 print(P.train_fold(meta, f, cfg, paths))
 
