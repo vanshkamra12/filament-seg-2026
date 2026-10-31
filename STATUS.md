@@ -13,7 +13,9 @@ Kernels and what to do when each finishes:
    with label transfer, ~4.5 GPU-h).
 2. `filament-tune` v2 (CPU, extended grid): compare its CV with 0.4393 (v1). If better by > 0.002,
    push `filament-infer` again with it and submit.
-3. `filament-train-convnext-tiny` (GPU): read per-fold val PQ. Then run the tune kernel with three
+3. ~~convnext~~ DONE 00:00: best val PQ 0.377/0.406/0.392/0.380/0.383 (mean 0.388). `filament-tune` v3
+   (3 families) pushed 00:00; when it finishes: if CV > 0.4393 + 0.002, push `filament-infer` (its
+   metadata already lists convnext) and submit. Old note: run the tune kernel with three
    families (ENCODERS + blends in tune.py/grid.json, infer.py ENCODERS) and, if CV improves, infer + submit.
 4. `filament-pilot-long` (GPU, pushed 21:00): resnet34 folds 0 and 3 for 45 epochs. Compare those folds
    with the 30-epoch maps at the E1 settings (download OOF, keep-all + rescorer PQ on those folds); if
