@@ -68,8 +68,9 @@ class Rescorer:
         self.tau = 0.22
 
     def _new(self):
-        return HistGradientBoostingRegressor(max_iter=400, learning_rate=0.04, max_leaf_nodes=31,
-                                             min_samples_leaf=30, l2_regularization=1.0,
+        # shallow trees: +0.002 out-of-fold PQ over 31 leaves / 30 per leaf (same with 18 or 30 features)
+        return HistGradientBoostingRegressor(max_iter=400, learning_rate=0.04, max_leaf_nodes=15,
+                                             min_samples_leaf=80, l2_regularization=1.0,
                                              random_state=self.seed)
 
     def oof_predict(self, tab: CandidateTable) -> np.ndarray:
