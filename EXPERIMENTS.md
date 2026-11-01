@@ -42,6 +42,7 @@ Public LB = ~50 % of the 180 test images, shown to 2 decimals.
 | E10 | third family tu-convnext_tiny (lr 2e-4, 30-32 epochs) | best val PQ mean 0.388 (effb3 0.392, r34 0.381) | | adopted |
 | E11 | 3-family tune (blend effb3 0.4 / r34 0.2 / cnx 0.4, t_high 0.8, t_core 0.45, tau 0.22) | **0.4459** (SQ 0.677, RQ 0.659); default settings 0.4407 | pending | submitting |
 | E12 | resnet34 45 vs 30 epochs (folds 0+3, keep-all at fixed settings) | default +0.005; tuned 2-fam -0.001; tuned 3-fam +0.000 | | rejected: no gain once post-processing is tuned |
+| E13 | mit_b2 probe on the last weekly quota | - | | likely lost: re-pushing the kernel ran two versions at once, which exhausted the quota (never re-push a running kernel) |
 | E7 | watershed split of regions with 2+ seeds (split_t 0.8/0.9/0.95) | 0.433/0.431/0.428 vs 0.441 | | rejected: splits filaments annotators keep whole |
 
 ## Error analysis (E1 settings)

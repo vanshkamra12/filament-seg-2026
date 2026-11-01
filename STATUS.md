@@ -1,5 +1,10 @@
 # Status — 2026-10-31
 
+## Update 2026-11-01 03:50 UTC
+
+- Weekly GPU quota exhausted (the mit_b2 re-push ran two versions at once). Hourly check-ins stopped;
+  a one-shot wake-up resumes the plan on 2026-11-07 00:40 UTC after the quota reset.
+
 ## Update 2026-11-01 02:30 UTC
 
 - PR #2 merged (3-family ensemble, CV 0.4459). In flight: `filament-train-mit-b2` (probe of a
