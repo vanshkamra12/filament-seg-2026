@@ -48,6 +48,8 @@ Public LB = ~50 % of the 180 test images, shown to 2 decimals.
 | E16 | logit-space (geometric) blend of the 4 weighted families, 4 threshold sets (local CPU) | 0.4434-0.4447 vs 0.4462 probability blend (same local run) | | rejected |
 | E17 | mask shape: fill holes / closing 2-8 px / relative core threshold 0.4-0.6 x candidate max (local CPU, 5-family settings) | fill 0.4459, close2 0.4458, close4 0.4446, close8 0.4427, rel0.5 0.4463, rel0.6 0.4421 vs 0.4462 | | rejected: post-processing stays saturated |
 | E18 | multi-level candidates (hysteresis levels 0.2/0.35/0.5/0.65) scored by the rescorer, disjoint selection: greedy by score, or optimal over the containment tree | greedy 4 levels 0.4381; tree 4 levels 0.4384, 2 levels 0.4431; 1-level control 0.4461 | | rejected: splitting raises one-to-many (227 -> 350-430) more than it lowers many-to-one; annotators keep filaments whole (as E7) |
+| E19 | second-stage U-Net (resnet34, input: 3 image planes + 5 first-stage OOF maps, 14 epochs, map dropout 0.15), leak-free by fold; 3.5 GPU-h (Rehan) | best val PQ (default post-processing, no TTA) 0.398/0.419/0.397/0.401/0.398 = mean 0.403 (best first stage 0.394); tuned + rescorer: alone 0.4383-0.4407, 0.7 stack + 0.3 blend 0.4431, 0.5/0.5 0.4439 vs 0.4462 blend | | rejected: better at default thresholds, but adds nothing once the blend is tuned and rescored |
+| E20 | 6th family tu-convnext_small (Rehan, lr 2e-4, 8 h session) | running | | |
 | E7 | watershed split of regions with 2+ seeds (split_t 0.8/0.9/0.95) | 0.433/0.431/0.428 vs 0.441 | | rejected: splits filaments annotators keep whole |
 
 ## Error analysis (E1 settings)

@@ -4,43 +4,21 @@
   "resnet34",
   "tu-convnext_tiny",
   "mit_b2",
-  "resnext50_32x4d",
-  "stack"
+  "resnext50_32x4d"
  ],
- "reference": {
-  "t_high": 0.8,
-  "t_low": 0.2,
-  "join_px": 0,
-  "min_area": 250,
-  "t_core": 0.45,
-  "tau": 0.2,
-  "family_weights": {
-   "efficientnet-b3": 0.3,
-   "resnet34": 0.15,
-   "tu-convnext_tiny": 0.3,
-   "mit_b2": 0.25,
-   "resnext50_32x4d": 0.0,
-   "stack": 0.0
-  }
- },
  "t_low": [
-  0.2,
-  0.25
+  0.2
  ],
  "t_high": [
-  0.7,
   0.8
  ],
  "join_px": [
   0
  ],
  "t_core": [
-  0.4,
-  0.45,
-  0.5
+  0.45
  ],
  "min_area": [
-  150,
   250
  ],
  "blends": [
@@ -49,40 +27,7 @@
    "resnet34": 0.15,
    "tu-convnext_tiny": 0.3,
    "mit_b2": 0.25,
-   "resnext50_32x4d": 0.0,
-   "stack": 0.0
-  },
-  {
-   "efficientnet-b3": 0.21,
-   "resnet34": 0.105,
-   "tu-convnext_tiny": 0.21,
-   "mit_b2": 0.175,
-   "resnext50_32x4d": 0.0,
-   "stack": 0.3
-  },
-  {
-   "efficientnet-b3": 0.15,
-   "resnet34": 0.075,
-   "tu-convnext_tiny": 0.15,
-   "mit_b2": 0.125,
-   "resnext50_32x4d": 0.0,
-   "stack": 0.5
-  },
-  {
-   "efficientnet-b3": 0.09,
-   "resnet34": 0.045,
-   "tu-convnext_tiny": 0.09,
-   "mit_b2": 0.075,
-   "resnext50_32x4d": 0.0,
-   "stack": 0.7
-  },
-  {
-   "efficientnet-b3": 0.0,
-   "resnet34": 0.0,
-   "tu-convnext_tiny": 0.0,
-   "mit_b2": 0.0,
-   "resnext50_32x4d": 0.0,
-   "stack": 1.0
+   "resnext50_32x4d": 0.0
   }
  ]
 }
