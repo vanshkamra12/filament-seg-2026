@@ -1,5 +1,28 @@
 # Status — 2026-10-31
 
+## Update 2026-11-01 20:30 UTC - overnight work
+
+**Best verified:** CV PQ 0.4466 (5 families). Public: 0.39 (CV 0.4393), 0.38 (CV 0.4459), 0.38 (CV 0.4466, submitted
+20:04 from Rehan's account). The public scores differ by less than their noise (sd ~0.013 on ~90 images).
+
+About the 0.70 at the top: 104 teams sit at >= 0.55 and only ~3 between 0.45 and 0.55. That cliff is the public
+notebook that uses the leaked test labels (public MAGFiLO release); the hosts will clean the board and judge
+on a rubric. Honest teams: 0.40-0.45 public. We do not use the leak (it would disqualify the team).
+
+Tried tonight (all in EXPERIMENTS.md, scripts in `experiments/`):
+- E16 logit blend, E17 mask shape (fill / closing / relative core), E18 multi-level candidates with greedy or
+  tree selection: all at or below 0.4462. Post-processing is saturated.
+- E19 second-stage stacking U-Net (3.5 GPU-h): better at default thresholds (val PQ 0.403 vs 0.394) but
+  0.4439 at best once tuned + rescored. Rejected.
+- E22 CV/public gap: not site or year mix; PQ varies 0.40-0.52 across annotation groups (image-id prefix),
+  so the public score depends on who labelled the test images. Nothing legitimate to tune there.
+- New infrastructure: per-family test maps (`filament-test-maps`), CPU submission from saved maps
+  (`filament-final`), so a new blend costs no GPU.
+
+Running: `rehab1233/filament-train-convnext-small` (E20, 8 h session, ends ~04:00 UTC Nov 2). Then:
+`filament-test-maps-cnxs` (GPU ~0.3 h), local 6-family tune; if CV > 0.4466 + 0.002, `filament-final` and submit.
+Rehan's quota after that: ~0.8 h until Nov 7; then 30 h each account (deadline Nov 15).
+
 ## Update 2026-11-01 14:50 UTC - Rehan's runs done, no new submission
 
 - `rehab1233/filament-train-mit-b2` and `rehab1233/filament-train-resnext50`: COMPLETE (8.2 h each, 5 folds,
