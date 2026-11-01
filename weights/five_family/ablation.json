@@ -1,0 +1,100 @@
+{
+  "default settings, equal blend": {
+    "cv_pq": 0.4436913645347071,
+    "keep_all_pq": 0.4129863813140524,
+    "exact": {
+      "PQ": 0.4437,
+      "SQ": 0.6759,
+      "RQ": 0.6564,
+      "TP": 4989,
+      "FP": 2013,
+      "FN": 3210,
+      "one_to_many": 176,
+      "many_to_one": 235
+    }
+  },
+  "tuned settings + blend": {
+    "cv_pq": 0.446620347157957,
+    "keep_all_pq": 0.4375796080783805,
+    "exact": {
+      "PQ": 0.4466,
+      "SQ": 0.6765,
+      "RQ": 0.6602,
+      "TP": 5152,
+      "FP": 2257,
+      "FN": 3047,
+      "one_to_many": 246,
+      "many_to_one": 177
+    }
+  },
+  "efficientnet-b3 alone": {
+    "cv_pq": 0.4343462993219869,
+    "keep_all_pq": 0.4242200179300555,
+    "exact": {
+      "PQ": 0.4343,
+      "SQ": 0.6774,
+      "RQ": 0.6412,
+      "TP": 4979,
+      "FP": 2352,
+      "FN": 3220,
+      "one_to_many": 267,
+      "many_to_one": 172
+    }
+  },
+  "resnet34 alone": {
+    "cv_pq": 0.43599318332561204,
+    "keep_all_pq": 0.4195243710884684,
+    "exact": {
+      "PQ": 0.436,
+      "SQ": 0.6746,
+      "RQ": 0.6463,
+      "TP": 5044,
+      "FP": 2365,
+      "FN": 3155,
+      "one_to_many": 262,
+      "many_to_one": 177
+    }
+  },
+  "tu-convnext_tiny alone": {
+    "cv_pq": 0.4414101661291398,
+    "keep_all_pq": 0.4268267168554218,
+    "exact": {
+      "PQ": 0.4414,
+      "SQ": 0.6749,
+      "RQ": 0.6541,
+      "TP": 5071,
+      "FP": 2236,
+      "FN": 3128,
+      "one_to_many": 247,
+      "many_to_one": 167
+    }
+  },
+  "mit_b2 alone": {
+    "cv_pq": 0.43609357503842877,
+    "keep_all_pq": 0.4224780936430493,
+    "exact": {
+      "PQ": 0.4361,
+      "SQ": 0.6737,
+      "RQ": 0.6473,
+      "TP": 5083,
+      "FP": 2424,
+      "FN": 3116,
+      "one_to_many": 277,
+      "many_to_one": 167
+    }
+  },
+  "resnext50_32x4d alone": {
+    "cv_pq": 0.43748567260371946,
+    "keep_all_pq": 0.42304265822629844,
+    "exact": {
+      "PQ": 0.4375,
+      "SQ": 0.6763,
+      "RQ": 0.6469,
+      "TP": 4996,
+      "FP": 2251,
+      "FN": 3203,
+      "one_to_many": 225,
+      "many_to_one": 188
+    }
+  }
+}

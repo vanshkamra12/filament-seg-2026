@@ -1,5 +1,17 @@
 # Status — 2026-10-31
 
+## Update 2026-11-01 14:50 UTC - Rehan's runs done, no new submission
+
+- `rehab1233/filament-train-mit-b2` and `rehab1233/filament-train-resnext50`: COMPLETE (8.2 h each, 5 folds,
+  707 OOF maps each). Best val PQ per fold: mit_b2 0.387/0.410/0.391/0.396/0.384 (mean 0.394, best single
+  family); resnext50 0.387/0.394/0.374/0.386/0.386 (mean 0.385).
+- The 3 earlier families' weights + OOF are on Rehan's account as private dataset `rehab1233/filament-3fam-models`.
+- `rehab1233/filament-tune` (5 families, CPU): CV PQ **0.4466** (blend effb3 0.3 / r34 0.15 / cnx 0.3 / mit_b2 0.25 /
+  resnext50 0). That is +0.0007 over 0.4459, below the +0.002 bar, so `filament-infer` was not run and nothing
+  was submitted. Final picks stay the 0.39 (CV 0.4393) and 0.38 (CV 0.4459) submissions. Outputs: `weights/five_family/`.
+- Rehan's GPU quota: 13.6 h left until 2026-11-07. Kaggle rate-limits `kernels status` on his account (HTTP 429):
+  poll at most every ~10 min.
+
 ## Update 2026-11-01 05:00 UTC - team with Rehan Baghla (rehab1233)
 
 - Team "Rehan Baghla" (rehab1233 + vanshh02) confirmed on the leaderboard (rank 277, best 0.39). The
