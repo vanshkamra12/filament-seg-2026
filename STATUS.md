@@ -6,8 +6,10 @@
   public 0.38 (2-family submission: 0.39). Public PQ is on ~90 images: sd 0.013 from sampling alone,
   so the difference is noise; CV decides. Select both as the two final submissions.
 - Long-training pilot: no gain once post-processing is tuned (E12). Label transfer: blocked (E9).
-- Weights (15 fp16 checkpoints, 671 MB, Git LFS), rescorer (+ refit table for other scikit-learn
-  versions), frozen requirements from the Kaggle run, report figures from the 3-family OOF.
+- In the repo: frozen requirements from the Kaggle run, settings, rescorer refit table, report figures
+  from the 3-family OOF. **Not yet in the repo:** the 15 fp16 checkpoints + rescorer.pkl (Git LFS,
+  671 MB, ready locally in weights/): `lfs.github.com` is blocked by this environment's network policy.
+  They can also be re-downloaded from the Kaggle kernel outputs (see Commands).
 - GPU quota: 4.7 h left until the 2026-11-07 reset (then 30 h). Plan: 2-3 more diverse families.
 
 ## Plan for the check-ins (2026-10-31 19:30 UTC) - see EXPERIMENTS.md for the ledger
