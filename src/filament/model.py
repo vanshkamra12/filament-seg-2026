@@ -10,10 +10,10 @@ import torch.nn.functional as F
 import segmentation_models_pytorch as smp
 
 
-def build_model(encoder: str, encoder_weights: str | None = "imagenet") -> nn.Module:
+def build_model(encoder: str, encoder_weights: str | None = "imagenet", in_channels: int = 3) -> nn.Module:
     """U-Net with a pretrained encoder and scSE attention in the decoder."""
     return smp.Unet(encoder_name=encoder, encoder_weights=encoder_weights,
-                    in_channels=3, classes=1, decoder_attention_type="scse")
+                    in_channels=in_channels, classes=1, decoder_attention_type="scse")
 
 
 class BceDiceLoss(nn.Module):
@@ -42,7 +42,7 @@ def save_checkpoint(model: nn.Module, path: Path, meta: dict) -> None:
 def load_checkpoint(path: Path, device: str = "cpu") -> tuple[nn.Module, dict]:
     ck = torch.load(path, map_location="cpu", weights_only=False)
     meta = ck["meta"]
-    model = build_model(meta["encoder"], encoder_weights=None)
+    model = build_model(meta["encoder"], encoder_weights=None, in_channels=meta.get("in_channels", 3))
     model.load_state_dict({k: (v.float() if v.is_floating_point() else v) for k, v in ck["state_dict"].items()})
     return model.to(device).eval(), meta
 
@@ -75,7 +75,7 @@ def _inv(x: torch.Tensor, k: int, flip: bool) -> torch.Tensor:
 @torch.no_grad()
 def predict_prob(models: list[nn.Module], planes: np.ndarray, tta: int = 8,
                  device: str = "cpu") -> np.ndarray:
-    """planes HxWx3 -> mean sigmoid probability HxW over models and TTA views."""
+    """planes HxWxC -> mean sigmoid probability HxW over models and TTA views."""
     x = torch.from_numpy(np.ascontiguousarray(planes.transpose(2, 0, 1)))[None].float().to(device)
     acc = torch.zeros(x.shape[-2:], device=device)
     n = 0

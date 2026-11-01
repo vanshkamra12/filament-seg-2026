@@ -388,6 +388,49 @@ def predict_test(paths: Paths, tags: list[str], pc: PostConfig, rescorer: Rescor
     return rows
 
 
+def write_test_maps(paths: Paths, tags: list[str], out_dir: Path, tta: int = 8,
+                    limit: int | None = None, log=print) -> None:
+    """Per-family test probability maps at the training resolution (fold average, TTA), saved
+    like the OOF maps (out_dir/<family>/<stem>.npy, float16), so blending, stacking and
+    post-processing can run later without a GPU."""
+    dev = device()
+    tests = list_test(paths.data_root)[:limit]
+    for t in tags:
+        members = load_families(paths.weights, [t], dev)[t]
+        size = members[0][1]["img_size"]
+        (out_dir / t).mkdir(parents=True, exist_ok=True)
+        t0 = time.time()
+        for stem, path in tests:
+            planes, _ = make_planes(read_gray(path), size)
+            prob = predict_prob([m for m, _ in members], planes, tta, dev)
+            np.save(out_dir / t / f"{stem}.npy", prob.astype(np.float16))
+        log(f"  test maps {t}: {len(tests)} images in {time.time() - t0:.0f}s")
+        del members
+        if dev == "cuda":
+            torch.cuda.empty_cache()
+
+
+def predict_from_maps(paths: Paths, tags: list[str], pc: PostConfig, rescorer: Rescorer,
+                      test_maps: Path, out_csv: Path, log=print) -> list:
+    """predict_test, but from saved test maps (CPU only): blend, candidates, rescorer."""
+    rows = []
+    tests = list_test(paths.data_root)
+    t0 = time.time()
+    for stem, path in tests:
+        img = read_gray(path)
+        _, d = make_planes(img, 256)
+        prob = upsample(blend({t: np.load(test_maps / t / f"{stem}.npy") for t in tags}, pc.family_weights))
+        cands = candidates(prob, pc)
+        keep = rescorer.keep(features(prob, cands, img, (d.cx, d.cy, d.r), pc))
+        for (sl, core), k in zip(cands, keep):
+            if k:
+                rows.append((stem, candidate_rles([(sl, core)])[0]["counts"].decode("ascii")))
+    write_submission(rows, out_csv)
+    log(f"wrote {out_csv}: {len(rows)} filaments on {len({r[0] for r in rows})}/{len(tests)} images "
+        f"in {time.time() - t0:.0f}s")
+    return rows
+
+
 def save_json(obj, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(obj, indent=2, default=str))
