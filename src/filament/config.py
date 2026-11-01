@@ -46,6 +46,7 @@ class TrainConfig:
     val_every: int = 2                    # epochs between validation PQ checks
     tta: int = 8                          # views for out-of-fold predictions (1, 4 or 8)
     max_hours: float | None = None        # stop a fold early (best checkpoint kept) to fit a session
+    neighbor_frac: float = 0.0            # share of crops drawn from label-transferred neighbour frames
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -60,6 +61,7 @@ class PostConfig:
     min_area: int = 30      # px at 2048 resolution
     t_core: float = 0.4     # final mask = candidate pixels with prob above this
     tau: float = 0.22       # rescorer keep threshold (expected PQ gain), ~PQ/2
+    family_weights: dict | None = None  # {encoder: weight} for the probability blend; None = equal
 
     def to_dict(self) -> dict:
         return asdict(self)

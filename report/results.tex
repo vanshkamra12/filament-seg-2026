@@ -1,0 +1,10 @@
+% Filled in by hand from the tune kernel log (weights/cv_report.json) and the leaderboard.
+\newcommand{\publicPQ}{0.38--0.39}
+\newcommand{\resultsRows}{%
+  EfficientNet-B3 alone & 0.434 & 0.677 & 0.641\\
+  ResNet34 alone & 0.436 & 0.675 & 0.646\\
+  ConvNeXt-Tiny alone & 0.441 & 0.675 & 0.654\\
+  EfficientNet-B3 + ResNet34 & 0.439 & 0.677 & 0.649\\
+  All three, default post-processing & 0.441 & 0.675 & 0.653\\
+  All three, tuned post-processing + blend & \textbf{0.446} & 0.677 & 0.659\\
+}

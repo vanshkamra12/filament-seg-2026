@@ -77,3 +77,22 @@ def test_disk_fit_and_planes():
     assert abs(d.cx - 1000) < 8 and abs(d.cy - 1040) < 8 and abs(d.r - 900) < 10
     planes, _ = make_planes(img, 256)
     assert planes.shape == (256, 256, 3) and np.isfinite(planes).all()
+
+
+def test_fast_tuning_iou_equals_exact():
+    from filament.data import Observation
+    from filament.pipeline import _gt_label_maps, _sum_matched_iou
+    rng = np.random.default_rng(1)
+    prob = np.zeros((2048, 2048), np.float32)
+    sets = [[], []]
+    for i in range(8):
+        y, x = 100 + 200 * i, int(rng.integers(100, 1500))
+        prob[y:y + 30, x:x + int(rng.integers(40, 200))] = 0.9
+        for s in sets:
+            g = np.zeros((2048, 2048), bool)
+            g[y + int(rng.integers(-5, 6)):y + 30, x:x + int(rng.integers(30, 220))] = True
+            s.append(_rle(g))
+    cands = candidates(prob, PostConfig(join_px=0, min_area=10))
+    exact = candidate_targets(candidate_rles(cands), sets)[0].sum()
+    fast = _sum_matched_iou(cands, _gt_label_maps(Observation("x", None, sets)))
+    assert abs(exact - fast) < 1e-9

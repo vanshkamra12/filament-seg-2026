@@ -1,5 +1,82 @@
 # Status — 2026-10-31
 
+## Update 2026-11-01 02:00 UTC
+
+- Best CV: **0.4459** (3 families: effb3 + r34 + convnext, blend 0.4/0.2/0.4). Submitted:
+  public 0.38 (2-family submission: 0.39). Public PQ is on ~90 images: sd 0.013 from sampling alone,
+  so the difference is noise; CV decides. Select both as the two final submissions.
+- Long-training pilot: no gain once post-processing is tuned (E12). Label transfer: blocked (E9).
+- Weights (15 fp16 checkpoints, 671 MB, Git LFS), rescorer (+ refit table for other scikit-learn
+  versions), frozen requirements from the Kaggle run, report figures from the 3-family OOF.
+- GPU quota: 4.7 h left until the 2026-11-07 reset (then 30 h). Plan: 2-3 more diverse families.
+
+## Plan for the check-ins (2026-10-31 19:30 UTC) - see EXPERIMENTS.md for the ledger
+
+Best verified: OOF PQ 0.4393, public LB 0.39 (rank 274). Realistic honest target: LB ~0.45+
+(forum: honest teams 0.40-0.49; the 0.55-0.70 entries are leaks/old metric, see EXPERIMENTS.md).
+Daily submission limit 5; submit only when OOF PQ beats the best submitted one.
+
+Kernels and what to do when each finishes:
+1. ~~`filament-gong-fetch`~~ DONE: 0 frames, NSO hosts unreachable from Kaggle (see E9). Pilot on hold until
+   `gong2.nso.edu` is allowed in this environment's network settings. Old plan: read the log (check.json: archive JPEG vs competition JPEG; number of
+   frames). Then version the code dataset and push `kaggle/pilot_neighbors` (resnet34 folds 0 and 3
+   with label transfer, ~4.5 GPU-h).
+2. `filament-tune` v2 (CPU, extended grid): compare its CV with 0.4393 (v1). If better by > 0.002,
+   push `filament-infer` again with it and submit.
+3. ~~convnext~~ DONE 00:00: best val PQ 0.377/0.406/0.392/0.380/0.383 (mean 0.388). `filament-tune` v3
+   (3 families) pushed 00:00; when it finishes: if CV > 0.4393 + 0.002, push `filament-infer` (its
+   metadata already lists convnext) and submit. Old note: run the tune kernel with three
+   families (ENCODERS + blends in tune.py/grid.json, infer.py ENCODERS) and, if CV improves, infer + submit.
+4. `filament-pilot-long` (GPU, pushed 21:00): resnet34 folds 0 and 3 for 45 epochs. Compare those folds
+   with the 30-epoch maps at the E1 settings (download OOF, keep-all + rescorer PQ on those folds); if
+   better, use longer schedules for the retraining after the quota reset.
+5. (on hold) `filament-pilot-neighbors` (GPU): compare folds 0 and 3 with the original resnet34 maps at fixed
+   post-processing. If label transfer helps, retrain the best families with it after the quota resets
+   (2026-11-07 00:00 UTC, 30 GPU-h); otherwise retrain with longer schedules only.
+
+## Update 2026-10-31 18:38 UTC
+
+- **Submitted** `filament-infer` v1 output from vanshh02 ("U-Net effb3+r34 ensemble + PQ rescorer"):
+  public PQ **0.39**, rank **274 / 1309** (was 0.37, rank ~380). CV PQ 0.4393 (SQ 0.677, RQ 0.649), tau 0.19.
+  The file validated: 1132 filaments on 177/180 test images, no empty masks.
+- Downloads from `www.kaggleusercontent.com` now work.
+- Still running: `filament-tune` v2 (CPU), `filament-train-convnext-tiny` (GPU).
+
+## Update 2026-10-31 18:15 UTC
+
+- `filament-tune` v1 **COMPLETE** (CPU). Cross-validated PQ **0.4393** (SQ 0.677, RQ 0.649, TP 5081,
+  FP 2389, FN 3118, one-to-many 256, many-to-one 174), tau 0.19, keep-all 0.4280, oracle 0.4980.
+  Settings: t_low 0.2, t_high 0.7, join_px 0, t_core 0.5, min_area 250, blend effb3 0.65 / r34 0.35.
+  Ablation: default settings 0.4359, effb3 alone 0.4312, r34 alone 0.4355.
+- In flight: `filament-infer` v1 (GPU, 2-family submission), `filament-tune` v2 (CPU, grid extended
+  past the v1 edges), `filament-train-convnext-tiny` (GPU).
+- Still blocked: downloads from `www.kaggleusercontent.com`, so nothing can be submitted yet.
+
+## Update 2026-10-31 15:00 UTC
+
+- `filament-train-efficientnet-b3`: **COMPLETE** in 7.5 h (batch 8, 30 epochs, ImageNet weights).
+  Best validation PQ per fold: 0.387 / 0.407 / 0.387 / 0.393 / 0.388 (mean 0.392; resnet34 mean 0.381).
+- In flight:
+  - `vanshh02/filament-tune` (CPU, no GPU quota): grid + blend + rescorer + ablation + figures.
+  - `vanshh02/filament-train-convnext-tiny` (GPU T4 x2): third family, tu-convnext_tiny, lr 2e-4,
+    up to 40 epochs, 9 h session budget. https://www.kaggle.com/code/vanshh02/filament-train-convnext-tiny
+- Planned: `vanshh02/filament-infer` (GPU) after the tune kernel; a 3-family tune + infer after convnext.
+- Still blocked on downloads from `www.kaggleusercontent.com` (see below).
+
+## Update 2026-10-31 12:55 UTC
+
+- `filament-train-resnet34`: **COMPLETE** in 6.1 h (batch 8, 30 epochs, ImageNet weights loaded).
+  Best validation PQ per fold (default post-processing, no TTA): 0.378 / 0.400 / 0.379 / 0.377 / 0.369.
+  Validation PQ was still rising slowly at epoch 30.
+- `filament-train-efficientnet-b3`: still running.
+- Next: `vanshh02/filament-tune` (CPU kernel, no GPU quota): wide post-processing grid, family
+  blend weights, rescorer, ablation and report figures. Then `vanshh02/filament-infer` (GPU):
+  rescorer refit + test prediction (TTA 8).
+- **Blocked:** this cloud environment's network policy denies `www.kaggleusercontent.com`, the host
+  Kaggle serves kernel output files from. Until that host is allowed, kernel outputs (weights,
+  submission.csv, figures) can't be downloaded here, so nothing can be submitted from here and
+  the weights can't go into Git LFS.
+
 ## Running now (Kaggle, GPU T4 x2, internet on, private)
 
 | Kernel | Encoder | URL | Pushed (UTC) |
@@ -74,6 +151,15 @@ Quota and leaderboard:
 kaggle quota
 kaggle competitions submissions filament-segmentation-2026
 kaggle competitions leaderboard filament-segmentation-2026 --show
+```
+
+## Rebuilding the local CPU environment (container may be reset)
+
+```bash
+pip install -U kaggle segmentation-models-pytorch timm pycocotools opencv-python-headless scikit-learn scipy matplotlib pytest
+mkdir -p work/data && kaggle competitions download filament-segmentation-2026 -p work/data
+cd work/data && unzip -q filament-segmentation-2026.zip -d raw && rm filament-segmentation-2026.zip && cd ../..
+python scripts/run_pipeline.py --stages prepare --data work/data/raw/MAGFiLO_1.0_Kaggle_2026 --img-size 256
 ```
 
 ## Next step

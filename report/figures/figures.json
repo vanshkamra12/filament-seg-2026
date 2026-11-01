@@ -1,0 +1,52 @@
+{
+  "encoders": [
+    "efficientnet-b3",
+    "resnet34",
+    "tu-convnext_tiny"
+  ],
+  "postprocess": {
+    "t_high": 0.8,
+    "t_low": 0.2,
+    "join_px": 0,
+    "min_area": 250,
+    "t_core": 0.45,
+    "tau": 0.22,
+    "family_weights": {
+      "efficientnet-b3": 0.4,
+      "resnet34": 0.2,
+      "tu-convnext_tiny": 0.4
+    }
+  },
+  "oof": {
+    "PQ": 0.4447,
+    "SQ": 0.6766,
+    "RQ": 0.6572,
+    "TP": 5097,
+    "FP": 2215,
+    "FN": 3102,
+    "one_to_many": 245,
+    "many_to_one": 186
+  },
+  "matched_iou_median": 0.6807387862796834,
+  "matched_dice_median": 0.8100470957613816,
+  "pq_by_fold": {
+    "0": 0.4365,
+    "1": 0.4626,
+    "2": 0.4357,
+    "3": 0.4482,
+    "4": 0.4372
+  },
+  "pq_by_n_sets": {
+    "1": 0.4422,
+    "2": 0.4572,
+    "3": 0.439
+  },
+  "cv_pq": 0.44589249857575125,
+  "keep_all_pq": 0.43670272646357655,
+  "oracle_pq": 0.49849914511797117,
+  "tau": 0.22,
+  "test": {
+    "filaments": 1118,
+    "images_with_predictions": 176
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "vanshh02/filament-tune",
+  "title": "filament-tune",
+  "code_file": "tune.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_internet": true,
+  "dataset_sources": [
+    "vanshh02/filament-seg-code"
+  ],
+  "competition_sources": [
+    "filament-segmentation-2026"
+  ],
+  "kernel_sources": [
+    "vanshh02/filament-train-efficientnet-b3",
+    "vanshh02/filament-train-resnet34",
+    "vanshh02/filament-train-convnext-tiny"
+  ]
+}

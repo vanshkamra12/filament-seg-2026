@@ -1,0 +1,159 @@
+% Solar Filament Segmentation Challenge 2026 (IEEE BigData Cup) - 4-page method report.
+% Numbers come from numbers.tex (written by scripts/report_figures.py) and results.tex
+% (filled in from weights/cv_report.json and the leaderboard); figures from figures/.
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx,booktabs,amsmath,amssymb,siunitx,hyperref}
+\graphicspath{{figures/}}
+\input{numbers.tex}
+\input{results.tex}
+
+\begin{document}
+\title{Consensus U-Nets and an Exact PQ Rescorer for Solar Filament Instance Segmentation}
+\author{\IEEEauthorblockN{Vansh Kamra}
+\IEEEauthorblockA{Scaler School of Technology}}
+\maketitle
+
+\begin{abstract}
+We segment every solar filament in GONG H-$\alpha$ full-disk images and score the result with
+panoptic quality (PQ). Three ideas carry the method. First, limb-darkening removal by a fitted
+disk and a radial brightness profile, so a filament looks the same at disk centre and near the
+limb. Second, soft targets equal to the fraction of annotators marking each pixel, which
+generalise better than any single annotator when two humans agree at only PQ $\approx 0.34$.
+Third, a keep/drop rescorer that exploits an exact decomposition of pooled PQ over disjoint
+candidates: keeping a candidate helps if and only if its expected mean matched IoU exceeds
+PQ$/2$, so the keep threshold can be chosen exactly on out-of-fold predictions. An ensemble
+of U-Nets with EfficientNet-B3, ResNet34 and ConvNeXt-Tiny encoders reaches a week-grouped 5-fold
+cross-validated PQ of \cvPQ{} (SQ \oofSQ, RQ \oofRQ) and \publicPQ{} on the public leaderboard.
+\end{abstract}
+
+\section{Introduction}
+Filaments are dense, cool plasma suspended above the chromosphere; they appear as dark, thin,
+often fragmented ribbons on H-$\alpha$ images, and their eruptions drive coronal mass
+ejections. The challenge asks for one mask per filament on $2048\times2048$ GONG frames. Each
+training frame carries one to three independent annotation sets (707 observations, 1154 sets,
+8199 filaments), and a predicted mask matches a ground-truth filament when IoU $>0.5$.
+PQ $=\sum_{\text{TP}}\mathrm{IoU}/(|\mathrm{TP}|+\tfrac12|\mathrm{FP}|+\tfrac12|\mathrm{FN}|)$
+punishes both missed filaments and over-fragmented ones, which makes instance formation,
+not pixel accuracy, the crux. We used only the competition images and their segmentation
+masks: bounding boxes, spines and chirality labels are ignored, and the public MAGFiLO release
+(which contains the test labels) is not used.
+
+\section{Method}
+\subsection{Preprocessing}
+The solar limb is found by Otsu thresholding a $512$\,px copy and fitting a least-squares
+(K{\aa}sa) circle to the outer contour, discarding points on the frame border. Inside the disk
+the image is divided by its median radial profile (128 bins, smoothed), which removes limb
+darkening and site-to-site exposure differences. The network sees three planes: the
+flattened contrast, the intensity over the disk median, and $r/R$
+(Fig.~\ref{fig:pre}).
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{preprocess.png}
+\caption{Input planes. Limb darkening is removed in the contrast plane.}\label{fig:pre}
+\end{figure}
+
+\subsection{Targets and leak-free validation}
+The target is the per-pixel mean of the annotation-set unions, $y\in\{0,\tfrac13,\tfrac12,
+\tfrac23,1\}$. The same JPEG appears once per annotator and a filament persists for days, so
+folds are grouped by observation \emph{week} (five folds of 141--142 images, no week split).
+
+\subsection{Networks}
+U-Nets with scSE decoder attention and ImageNet-initialised encoders (EfficientNet-B3,
+ResNet34, ConvNeXt-Tiny), five folds each; architectural diversity, not longer training, is what
+improved the ensemble (45 instead of 30 epochs changed out-of-fold PQ by less than 0.002). The disk is resized to $1024$\,px; training uses random
+$768$\,px crops (75\,\% centred on a filament pixel), dihedral flips and rotations, and
+intensity jitter; the loss is BCE $+\,0.5$ soft Dice; AdamW with a one-cycle schedule and
+mixed precision. The checkpoint with the best validation PQ is kept. Working at $1024$\,px
+costs little: down- and up-sampling every ground-truth mask still scores PQ $0.976$ against
+itself ($0.918$ at $512$\,px, $0.996$ at $1536$\,px), so resolution is not the bottleneck.
+Inference averages 8 dihedral views, the folds, and the families (blend weights tuned on
+out-of-fold PQ), and upsamples the probability to $2048$\,px.
+
+\subsection{From probabilities to filaments}
+Candidates are hysteresis regions: support pixels above $t_\text{low}$ that contain a seed
+above $t_\text{high}$. Support fragments closer than $d_\text{join}$ pixels are one
+filament, which directly attacks the fragmentation penalty; the final mask is the support
+above $t_\text{core}$, at least $a_\text{min}$ pixels. All five settings and the blend weight
+are tuned jointly on out-of-fold maps (selected: $t_\text{low}=\ppTlow$,
+$t_\text{high}=\ppThigh$, $d_\text{join}=\ppJoinpx$, $t_\text{core}=\ppTcore$,
+$a_\text{min}=\ppMinarea$). Each image is processed once for the whole grid, and settings
+sharing $(t_\text{low},d_\text{join})$ share a labelling, which makes a 1080-point grid cheap.
+
+\subsection{An exact PQ rescorer}
+Let candidates be disjoint and let image $i$ have $n_i$ annotation sets, with $G$ ground-truth
+filaments in total. With IoU $>0.5$ a match is unique, so keeping candidate $c$ adds its summed
+matched IoU $s_c$ to the numerator and exactly $n_c/2$ to the denominator:
+\begin{equation}
+\mathrm{PQ}(K)=\frac{\sum_{c\in K}s_c}{\tfrac12\sum_{c\in K}n_c+\tfrac12 G}.
+\end{equation}
+Hence keeping $c$ raises PQ if and only if $s_c/n_c>\mathrm{PQ}(K)/2$. A gradient-boosted
+regressor predicts $\hat y_c\approx s_c/n_c$ from 18 shape, probability and contrast features
+(area, persistence above 0.6/0.8, fragment count, elongation, $r/R$, local contrast, edge
+probability, \dots), and the threshold $\tau$ is chosen on fold-wise out-of-fold
+predictions by evaluating (1) exactly; the result is cross-checked against the full metric.
+The selected $\tau=\tauStar$ sits close to PQ$/2$, as (1) predicts (Fig.~\ref{fig:tau}).
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.8\linewidth]{tau_curve.png}
+\caption{Out-of-fold PQ against the rescorer threshold.}\label{fig:tau}
+\end{figure}
+
+\section{Results}
+Table~\ref{tab:cv} reports pooled out-of-fold PQ over every (image, annotation set) pair, the
+quantity the host evaluates on the test set.
+
+\begin{table}[t]\centering
+\caption{Week-grouped 5-fold cross-validation (pooled over annotation sets).}\label{tab:cv}
+\begin{tabular}{lccc}\toprule
+Configuration & PQ & SQ & RQ\\\midrule
+\resultsRows
+\bottomrule\end{tabular}
+\end{table}
+
+Matched filaments have median IoU \medIoU{} (Dice \medDice; Fig.~\ref{fig:iou}). Errors are
+dominated by misses: \oofTP{} true positives, \oofFP{} false positives and \oofFN{} false
+negatives over all sets. Many of the misses are small or faint filaments that only some
+annotators mark. Fragmentation (a ground-truth filament overlapped by two or more predictions,
+\oofOneToMany{} cases) and merging (one prediction over two or more filaments,
+\oofManyToOne{} cases) are rare after fragment joining (Fig.~\ref{fig:err}). PQ falls with the
+number of annotation sets (Fig.~\ref{fig:grp}), reflecting annotator disagreement rather
+than model error.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{iou_dice.png}
+\caption{Matched-pair IoU and Dice of kept out-of-fold candidates.}\label{fig:iou}
+\end{figure}
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{errors.png}
+\caption{Detection counts and fragmentation/merging diagnostics.}\label{fig:err}
+\end{figure}
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{pq_by_group.png}
+\caption{Out-of-fold PQ per fold and by number of annotation sets.}\label{fig:grp}
+\end{figure}
+\begin{figure*}[t]\centering
+\includegraphics[width=0.49\linewidth]{overlay_val_0.png}\hfill
+\includegraphics[width=0.49\linewidth]{overlay_val_1.png}
+\caption{Out-of-fold predictions (orange) over all annotators' filaments (blue).}\label{fig:ov}
+\end{figure*}
+
+\section{Discussion}
+Because two annotators agree at PQ $\approx0.34$, a model trained to the consensus is
+evaluated against labels that disagree with each other, which caps attainable pooled PQ well
+below 1. Fig.~\ref{fig:ov} shows typical behaviour: confident, well-delineated large
+filaments, and misses where filaments are faint, short, or near the limb. The rescorer
+converts this into a precision--recall choice that is exactly optimal for the metric given
+the predicted quality. Pixel-level resolution is not the limiting factor.
+
+\section{Reproducibility}
+Code, fp16 weights (Git LFS) and the pipeline notebook are public in the repository; the
+notebook's release mode regenerates \texttt{submission.csv} from the weights. Training ran on
+Kaggle T4$\times$2 GPUs (folds 0--2 and 3--4 in parallel, $\approx$10\,h per encoder family);
+post-processing and the rescorer are tuned on CPU from out-of-fold maps.
+
+\section*{Acknowledgment}
+Data: A.~Ahmadzadeh \emph{et al.}, ``A dataset of manually annotated filaments from H-alpha
+observations,'' \emph{Scientific Data} 11, 2024 (CC BY-NC 4.0). GONG data are obtained by the
+NSO Integrated Synoptic Program.
+
+\end{document}

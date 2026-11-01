@@ -1,0 +1,14 @@
+{
+  "encoders": ["efficientnet-b3", "resnet34", "tu-convnext_tiny"],
+  "t_low": [0.2, 0.25],
+  "t_high": [0.7, 0.8],
+  "join_px": [0, 4],
+  "t_core": [0.45, 0.5],
+  "min_area": [150, 250],
+  "blends": [
+    {"efficientnet-b3": 0.34, "resnet34": 0.33, "tu-convnext_tiny": 0.33},
+    {"efficientnet-b3": 0.5, "resnet34": 0.25, "tu-convnext_tiny": 0.25},
+    {"efficientnet-b3": 0.4, "resnet34": 0.2, "tu-convnext_tiny": 0.4},
+    {"efficientnet-b3": 0.4, "resnet34": 0.4, "tu-convnext_tiny": 0.2}
+  ]
+}
