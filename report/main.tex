@@ -22,7 +22,7 @@ generalise better than any single annotator when two humans agree at only PQ $\a
 Third, a keep/drop rescorer that exploits an exact decomposition of pooled PQ over disjoint
 candidates: keeping a candidate helps if and only if its expected mean matched IoU exceeds
 PQ$/2$, so the keep threshold can be chosen exactly on out-of-fold predictions. An ensemble
-of U-Nets with EfficientNet-B3 and ResNet34 encoders reaches a week-grouped 5-fold
+of U-Nets with EfficientNet-B3, ResNet34 and ConvNeXt-Tiny encoders reaches a week-grouped 5-fold
 cross-validated PQ of \cvPQ{} (SQ \oofSQ, RQ \oofRQ) and \publicPQ{} on the public leaderboard.
 \end{abstract}
 
@@ -59,7 +59,8 @@ folds are grouped by observation \emph{week} (five folds of 141--142 images, no 
 
 \subsection{Networks}
 U-Nets with scSE decoder attention and ImageNet-initialised encoders (EfficientNet-B3,
-ResNet34), five folds each. The disk is resized to $1024$\,px; training uses random
+ResNet34, ConvNeXt-Tiny), five folds each; architectural diversity, not longer training, is what
+improved the ensemble (45 instead of 30 epochs changed out-of-fold PQ by less than 0.002). The disk is resized to $1024$\,px; training uses random
 $768$\,px crops (75\,\% centred on a filament pixel), dihedral flips and rotations, and
 intensity jitter; the loss is BCE $+\,0.5$ soft Dice; AdamW with a one-cycle schedule and
 mixed precision. The checkpoint with the best validation PQ is kept. Working at $1024$\,px

@@ -87,6 +87,7 @@ class Rescorer:
         oof = self.oof_predict(tab)
         self.tau, pq, curve = best_tau(oof, tab)
         self.model = self._new().fit(tab.X, tab.y)
+        self.table = (tab.X, tab.y)
         return {"tau": self.tau, "cv_pq": pq, "keep_all_pq": pq_of(np.ones(len(oof), bool), tab),
                 "oracle_pq": pq_of(tab.y > 0, tab), "curve": curve, "oof_pred": oof}
 
@@ -96,14 +97,33 @@ class Rescorer:
         return self.model.predict(X) > self.tau
 
     def save(self, path: Path) -> None:
+        """Pickle plus the (small) training table, so the model can be refitted when the pickle
+        does not load under another scikit-learn version."""
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "wb") as f:
             pickle.dump({"model": self.model, "tau": self.tau, "seed": self.seed}, f)
+        if getattr(self, "table", None) is not None:
+            save_table(path, *self.table, self.tau, self.seed)
 
     @classmethod
     def load(cls, path: Path) -> "Rescorer":
-        with open(path, "rb") as f:
-            d = pickle.load(f)
-        r = cls(d["seed"])
-        r.model, r.tau = d["model"], d["tau"]
-        return r
+        try:
+            with open(path, "rb") as f:
+                d = pickle.load(f)
+            r = cls(d["seed"])
+            r.model, r.tau = d["model"], d["tau"]
+            return r
+        except (ImportError, AttributeError, ValueError, TypeError) as e:
+            t = np.load(table_path(path))
+            print(f"rescorer pickle not loadable here ({type(e).__name__}); refitting from {table_path(path).name}")
+            r = cls(int(t["seed"]))
+            r.model, r.tau = r._new().fit(t["X"], t["y"]), float(t["tau"])
+            return r
+
+
+def table_path(path: Path) -> Path:
+    return Path(path).with_name(Path(path).stem + "_table.npz")
+
+
+def save_table(path: Path, X: np.ndarray, y: np.ndarray, tau: float, seed: int = 0) -> None:
+    np.savez_compressed(table_path(path), X=X.astype(np.float32), y=y.astype(np.float32), tau=tau, seed=seed)
