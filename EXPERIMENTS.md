@@ -47,6 +47,7 @@ Public LB = ~50 % of the 180 test images, shown to 2 decimals.
 | E15 | 5-family tune (16 settings x 8 blends; picked effb3 0.3 / r34 0.15 / cnx 0.3 / mit_b2 0.25 / rx50 0, t_high 0.8, t_core 0.45, min_area 250, tau 0.20) | 0.4466 (SQ 0.677, RQ 0.660); default settings + equal blend 0.4437 | | not submitted: +0.0007 over 0.4459 is below the +0.002 bar; resnext50 got weight 0 |
 | E16 | logit-space (geometric) blend of the 4 weighted families, 4 threshold sets (local CPU) | 0.4434-0.4447 vs 0.4462 probability blend (same local run) | | rejected |
 | E17 | mask shape: fill holes / closing 2-8 px / relative core threshold 0.4-0.6 x candidate max (local CPU, 5-family settings) | fill 0.4459, close2 0.4458, close4 0.4446, close8 0.4427, rel0.5 0.4463, rel0.6 0.4421 vs 0.4462 | | rejected: post-processing stays saturated |
+| E18 | multi-level candidates (hysteresis levels 0.2/0.35/0.5/0.65) scored by the rescorer, disjoint selection: greedy by score, or optimal over the containment tree | greedy 4 levels 0.4381; tree 4 levels 0.4384, 2 levels 0.4431; 1-level control 0.4461 | | rejected: splitting raises one-to-many (227 -> 350-430) more than it lowers many-to-one; annotators keep filaments whole (as E7) |
 | E7 | watershed split of regions with 2+ seeds (split_t 0.8/0.9/0.95) | 0.433/0.431/0.428 vs 0.441 | | rejected: splits filaments annotators keep whole |
 
 ## Error analysis (E1 settings)
