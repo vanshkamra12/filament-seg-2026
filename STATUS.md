@@ -1,5 +1,18 @@
 # Status — 2026-10-31
 
+## Update 2026-11-01 05:00 UTC - team with Rehan Baghla (rehab1233)
+
+- Team "Rehan Baghla" (rehab1233 + vanshh02) confirmed on the leaderboard (rank 277, best 0.39). The
+  merge happened before any code was shared, as the rules require (no private sharing outside teams).
+- Rehan's Kaggle token is stored as the environment secret `REHAN_API_TOKEN` (needs a new session).
+  Use it with `KAGGLE_API_TOKEN="$REHAN_API_TOKEN" KAGGLE_CONFIG_DIR=/tmp/kaggle_rehan kaggle ...`.
+- Plan on Rehan's GPU quota (30 h now):
+  1. upload the code as private dataset `rehab1233/filament-seg-code`;
+  2. push `kaggle/rehan/train_mit-b2` and `kaggle/rehan/train_resnext50` (T4 x2, in parallel, ~8 h each);
+  3. upload the 3 existing families' weights + OOF (from vanshh02's kernel outputs) as a private
+     dataset on Rehan's account; 5-family CPU tune + GPU infer there; submit only if CV > 0.4459 + 0.002.
+- Never re-push a running kernel (it runs both versions and burns quota twice).
+
 ## Update 2026-11-01 03:50 UTC
 
 - Weekly GPU quota exhausted (the mit_b2 re-push ran two versions at once). Hourly check-ins stopped;
