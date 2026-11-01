@@ -39,7 +39,9 @@ Public LB = ~50 % of the 180 test images, shown to 2 decimals.
 | E6 | rescorer: shallow trees (15 leaves, 80/leaf) | +0.002 (both feature sets) | | adopted |
 | E8 | tune v2: grid extended past v1 edges (t_high 0.8, t_core 0.45-0.6, min_area 150-600, blend 0.5-0.8) | 0.4398 | | not submitted (+0.0005 = noise; grid converged) |
 | E9 | label transfer: fetch neighbouring GONG frames from Kaggle | - | | blocked: all NSO data hosts (gong2/gong/nispdata.nso.edu) time out from Kaggle; VSO finds no GONG provider. Needs gong2.nso.edu allowed in the Claude environment (download here, upload as a Kaggle dataset) |
-| E10 | third family tu-convnext_tiny (lr 2e-4, 30-32 epochs) | best val PQ mean 0.388 (effb3 0.392, r34 0.381) | | 3-family tune running |
+| E10 | third family tu-convnext_tiny (lr 2e-4, 30-32 epochs) | best val PQ mean 0.388 (effb3 0.392, r34 0.381) | | adopted |
+| E11 | 3-family tune (blend effb3 0.4 / r34 0.2 / cnx 0.4, t_high 0.8, t_core 0.45, tau 0.22) | **0.4459** (SQ 0.677, RQ 0.659); default settings 0.4407 | pending | submitting |
+| E12 | resnet34 45 vs 30 epochs (folds 0+3, keep-all at fixed settings) | default +0.005; tuned 2-fam -0.001; tuned 3-fam +0.000 | | rejected: no gain once post-processing is tuned |
 | E7 | watershed split of regions with 2+ seeds (split_t 0.8/0.9/0.95) | 0.433/0.431/0.428 vs 0.441 | | rejected: splits filaments annotators keep whole |
 
 ## Error analysis (E1 settings)
@@ -49,7 +51,13 @@ Public LB = ~50 % of the 180 test images, shown to 2 decimals.
 327 fragmented (median area 4196 px), 189 fired but filtered. GT < 300 px: 76 % missed.
 Conclusion: post-processing is saturated (~0.44); gains must come from better probability maps.
 
-## Next (ranked by expected gain per GPU-hour)
+## Next (ranked by expected gain per GPU-hour, after the 2026-11-07 quota reset)
+
+Model diversity is what pays (+0.0066 for a third architecture); longer schedules do not (E12).
+Plan: 2-3 more architecturally different families (e.g. mit_b2 transformer encoder, efficientnet-b5,
+resnext50), ~8 GPU-h each on T4 x2, then a final multi-family tune + infer.
+
+Older list:
 
 1. Label transfer to neighbouring GONG frames (more real views of every labelled filament): pilot on
    2 folds of resnet34, compare with the same folds without it.
