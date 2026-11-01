@@ -46,9 +46,20 @@ def select(prob: np.ndarray, labels: np.ndarray, pc: PostConfig) -> list[tuple[t
             continue
         member = labels[sl] == i
         p = prob[sl]
-        if p[member].max() < pc.t_high:
+        pmax = p[member].max()
+        if pmax < pc.t_high:
             continue
-        core = member & (p > pc.t_core)
+        core = member & (p > max(pc.t_core, pc.rel_core * pmax))
+        if pc.fill_holes or pc.close_px:
+            free = (labels[sl] == 0) | member  # never grow over another candidate
+            grown = core
+            if pc.close_px:
+                k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * pc.close_px + 1, 2 * pc.close_px + 1))
+                grown = cv2.morphologyEx(np.pad(core, pc.close_px + 1).astype(np.uint8), cv2.MORPH_CLOSE, k)
+                grown = grown[pc.close_px + 1:-pc.close_px - 1, pc.close_px + 1:-pc.close_px - 1] > 0
+            if pc.fill_holes:
+                grown = ndi.binary_fill_holes(grown)
+            core = core | (grown & free)
         if core.sum() < pc.min_area:
             continue
         out.append((sl, core))

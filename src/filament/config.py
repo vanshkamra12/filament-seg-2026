@@ -62,6 +62,9 @@ class PostConfig:
     t_core: float = 0.4     # final mask = candidate pixels with prob above this
     tau: float = 0.22       # rescorer keep threshold (expected PQ gain), ~PQ/2
     family_weights: dict | None = None  # {encoder: weight} for the probability blend; None = equal
+    rel_core: float = 0.0   # core also needs prob > rel_core * (candidate max prob); 0 = off
+    fill_holes: bool = False  # fill holes of the core (not over other candidates)
+    close_px: int = 0       # morphological closing radius of the core (px at 2048); 0 = off
 
     def to_dict(self) -> dict:
         return asdict(self)
