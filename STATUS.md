@@ -1,5 +1,14 @@
 # Status — 2026-10-31
 
+## Update 2026-11-01 02:30 UTC
+
+- PR #2 merged (3-family ensemble, CV 0.4459). In flight: `filament-train-mit-b2` (probe of a
+  transformer-encoder family with the last 3.6 GPU-h of this week; fewer epochs than the others).
+  When it finishes: 4-family tune on CPU; submit only if CV > 0.4459 + 0.002.
+- After the quota reset (2026-11-07 00:00 UTC, 30 GPU-h): full runs of the most useful new families
+  (mit_b2 if the probe adds diversity, efficientnet-b5 / resnext50 otherwise), then final tune + infer,
+  weights to Git LFS (needs `lfs.github.com` allowed), final PR.
+
 ## Update 2026-11-01 02:00 UTC
 
 - Best CV: **0.4459** (3 families: effb3 + r34 + convnext, blend 0.4/0.2/0.4). Submitted:
