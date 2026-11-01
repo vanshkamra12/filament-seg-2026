@@ -19,7 +19,7 @@ import zipfile
 from pathlib import Path
 
 ENCODER = "mit_b2"
-SESSION_HOURS = 4.2           # everything (setup + training + OOF) must end before this
+SESSION_HOURS = 3.6           # everything (setup + training + OOF) must end before this
 MIN_EPOCHS, MAX_EPOCHS = 6, 40
 LR = 2e-4
 SAMPLES_PER_EPOCH = 300 * 8   # README setting: 300 steps of batch 8
