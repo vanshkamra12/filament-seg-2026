@@ -1,5 +1,11 @@
 # Status — 2026-10-31
 
+## Update 2026-11-02 03:20 UTC
+
+- `rehab1233/filament-train-convnext-small` COMPLETE (7.05 h): mean val PQ 0.389; in the blend at best 0.4454
+  vs 0.4462 (same local run). Rejected (E20), nothing submitted. Best stays CV 0.4466, public 0.38-0.39.
+- Rehan's quota: 2.6 h until Nov 7. vanshh02: 0 until Nov 7. Then 30 h each until the Nov 15 deadline.
+
 ## Update 2026-11-01 20:30 UTC - overnight work
 
 **Best verified:** CV PQ 0.4466 (5 families). Public: 0.39 (CV 0.4393), 0.38 (CV 0.4459), 0.38 (CV 0.4466, submitted
