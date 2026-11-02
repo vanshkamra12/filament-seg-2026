@@ -16,7 +16,6 @@ Folds run one after another on the single GPU (an A100 is ~3-4x a T4).
 """
 import argparse
 import json
-import os
 import subprocess
 import sys
 import time
