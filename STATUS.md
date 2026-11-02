@@ -1,5 +1,18 @@
 # Status — 2026-10-31
 
+## Update 2026-11-02 07:35 UTC - Hugging Face Jobs attempt
+
+- Code uploaded to the private HF dataset `vanshkamra12/filament-seg-code` (text files only: this environment
+  blocks the Xet host `cas-server.xethub.hf.co`, so uploads need `HF_HUB_DISABLE_XET=1`; report images left out).
+- Launched 3 jobs on `a100-large` (07:11 UTC) with `hf/train_job.py`: `tu-convnext_tiny-1536` (1536/1024, 30 ep),
+  `tu-convnext_tiny-s7` and `mit_b2-s7` (seed 7, 1024/768, 30 ep, bs 8, lr 2e-4). All three reached the train
+  stage, then were **CANCELED together at ~07:31 UTC** with no error message (not cancelled from this session:
+  HF web UI or account billing/credit limit). Nothing was uploaded to `vanshkamra12/filament-runs`.
+- Not relaunched until the cause is known. Relaunch with `hf jobs run -d --flavor a100-large --timeout 16h ...`
+  (see `hf/train_job.py` docstring; note the default job timeout is only 30 min, so `--timeout` is required).
+- Training stdout goes to a log file uploaded at the end; a job's only live signal is its stage.
+- Best stays CV 0.4466; nothing submitted.
+
 ## Update 2026-11-02 06:50 UTC
 
 - E23 Lovasz fine-tune of convnext_tiny (1.44 GPU-h): val PQ up at default settings, but tuned 0.4335 alone /
