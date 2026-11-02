@@ -96,15 +96,22 @@ def train_fold(meta: dict, fold: int, cfg: TrainConfig, paths: Paths, tag: str |
                      cfg.pos_crop_frac, seed=cfg.seed + 1000 * fold, extra=extra, extra_frac=cfg.neighbor_frac)
     if extra:
         log(f"[{tag} f{fold}] {len(tr)} training observations + {len(extra)} neighbour frames")
-    model = build_model(cfg.encoder, cfg.encoder_weights).to(dev)
+    ck_path = paths.weights / tag / f"fold{fold}.pt"
+    best, history = -1.0, []
+    if cfg.init_dir:  # fine-tuning: the starting checkpoint is the one to beat
+        model, init_meta = load_checkpoint(Path(cfg.init_dir) / f"fold{fold}.pt", dev)
+        best = validate(model, va, paths, cfg.img_size, PostConfig(), dev)
+        history.append((0, best))
+        save_checkpoint(model, ck_path, {**init_meta, "val_pq": best, "epoch": 0, "config": cfg.to_dict()})
+        log(f"[{tag} f{fold}] start from {cfg.init_dir}: val PQ {best:.4f}")
+    else:
+        model = build_model(cfg.encoder, cfg.encoder_weights).to(dev)
     opt = torch.optim.AdamW(model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=cfg.lr, pct_start=0.1,
                                                 total_steps=cfg.epochs * cfg.steps_per_epoch)
     use_amp = cfg.amp and dev == "cuda"
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
-    loss_fn = BceDiceLoss(cfg.dice_weight)
-    ck_path = paths.weights / tag / f"fold{fold}.pt"
-    best, history = -1.0, []
+    loss_fn = BceDiceLoss(cfg.dice_weight, cfg.lovasz_weight)
     pc = PostConfig()
     t_start = time.time()
 

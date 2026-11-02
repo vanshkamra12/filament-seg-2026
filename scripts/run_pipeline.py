@@ -55,6 +55,10 @@ def main():
     ap.add_argument("--neighbor-frac", type=float, default=0.5)
     ap.add_argument("--no-pretrained", action="store_true", help="random encoder init (offline)")
     ap.add_argument("--smoke", action="store_true", help="tiny settings for a CPU check")
+    ap.add_argument("--tag", default=None, help="weights/OOF folder name (default: the encoder)")
+    ap.add_argument("--init-dir", default=None, help="fine-tune from <dir>/fold<k>.pt")
+    ap.add_argument("--lovasz", type=float, default=0.0, help="weight of the Lovasz hinge term")
+    ap.add_argument("--val-every", type=int, default=None)
     a = ap.parse_args()
 
     if a.smoke:
@@ -72,10 +76,11 @@ def main():
             cfg = TrainConfig(encoder=enc, encoder_weights=None if a.no_pretrained else "imagenet",
                               img_size=a.img_size, crop=a.crop, batch_size=a.bs, epochs=a.epochs,
                               steps_per_epoch=a.steps, lr=a.lr, tta=a.tta, num_workers=a.workers,
-                              val_every=1 if a.smoke else min(2, a.epochs), max_hours=a.fold_hours,
-                              neighbor_frac=a.neighbor_frac if a.neighbors else 0.0)
+                              val_every=a.val_every or (1 if a.smoke else min(2, a.epochs)), max_hours=a.fold_hours,
+                              neighbor_frac=a.neighbor_frac if a.neighbors else 0.0,
+                              lovasz_weight=a.lovasz, init_dir=a.init_dir)
             for f in a.folds:
-                print(P.train_fold(meta, f, cfg, paths))
+                print(P.train_fold(meta, f, cfg, paths, tag=a.tag))
 
     pc_file = paths.weights / "postprocess.json"
     if "tune" in a.stages:

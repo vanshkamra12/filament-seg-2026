@@ -1,0 +1,14 @@
+{
+  "id": "rehab1233/filament-finetune-lovasz",
+  "title": "filament-finetune-lovasz",
+  "code_file": "run.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": ["rehab1233/filament-seg-code", "rehab1233/filament-3fam-models"],
+  "competition_sources": ["filament-segmentation-2026"],
+  "kernel_sources": []
+}

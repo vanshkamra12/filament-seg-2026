@@ -19,9 +19,12 @@ def build_model(encoder: str, encoder_weights: str | None = "imagenet", in_chann
 class BceDiceLoss(nn.Module):
     """BCE on soft (annotator-mean) targets + soft Dice, which keeps thin structures."""
 
-    def __init__(self, dice_weight: float = 0.5):
+    def __init__(self, dice_weight: float = 0.5, lovasz_weight: float = 0.0):
         super().__init__()
-        self.dice_weight = dice_weight
+        self.dice_weight, self.lovasz_weight = dice_weight, lovasz_weight
+        if lovasz_weight:
+            from segmentation_models_pytorch.losses import LovaszLoss
+            self.lovasz = LovaszLoss("binary", per_image=True)
 
     def forward(self, logits: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
         bce = F.binary_cross_entropy_with_logits(logits, target)
@@ -29,7 +32,10 @@ class BceDiceLoss(nn.Module):
         inter = (p * target).sum(dim=(1, 2, 3))
         denom = p.sum(dim=(1, 2, 3)) + target.sum(dim=(1, 2, 3))
         dice = 1 - (2 * inter + 1) / (denom + 1)
-        return bce + self.dice_weight * dice.mean()
+        loss = bce + self.dice_weight * dice.mean()
+        if self.lovasz_weight:
+            loss = loss + self.lovasz_weight * self.lovasz(logits, (target > 0.5).float())
+        return loss
 
 
 def save_checkpoint(model: nn.Module, path: Path, meta: dict) -> None:

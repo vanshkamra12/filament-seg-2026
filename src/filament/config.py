@@ -47,6 +47,8 @@ class TrainConfig:
     tta: int = 8                          # views for out-of-fold predictions (1, 4 or 8)
     max_hours: float | None = None        # stop a fold early (best checkpoint kept) to fit a session
     neighbor_frac: float = 0.0            # share of crops drawn from label-transferred neighbour frames
+    lovasz_weight: float = 0.0            # + Lovasz hinge (per image, target > 0.5): IoU surrogate
+    init_dir: str | None = None           # fine-tune: start from <init_dir>/fold<k>.pt
 
     def to_dict(self) -> dict:
         return asdict(self)
