@@ -59,6 +59,7 @@ def main():
     ap.add_argument("--init-dir", default=None, help="fine-tune from <dir>/fold<k>.pt")
     ap.add_argument("--lovasz", type=float, default=0.0, help="weight of the Lovasz hinge term")
     ap.add_argument("--val-every", type=int, default=None)
+    ap.add_argument("--seed", type=int, default=42)
     a = ap.parse_args()
 
     if a.smoke:
@@ -78,7 +79,7 @@ def main():
                               steps_per_epoch=a.steps, lr=a.lr, tta=a.tta, num_workers=a.workers,
                               val_every=a.val_every or (1 if a.smoke else min(2, a.epochs)), max_hours=a.fold_hours,
                               neighbor_frac=a.neighbor_frac if a.neighbors else 0.0,
-                              lovasz_weight=a.lovasz, init_dir=a.init_dir)
+                              lovasz_weight=a.lovasz, init_dir=a.init_dir, seed=a.seed)
             for f in a.folds:
                 print(P.train_fold(meta, f, cfg, paths, tag=a.tag))
 

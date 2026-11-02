@@ -170,6 +170,9 @@ def blend(maps: dict[str, np.ndarray], weights: dict | None = None) -> np.ndarra
     """Weighted mean of per-family probability maps (equal weights when ``weights`` is None)."""
     w = {t: (1.0 if weights is None else float(weights.get(t, 0.0))) for t in maps}
     tot = sum(w.values())
+    size = max(m.shape[0] for m in maps.values())
+    if any(m.shape[0] != size for m in maps.values()):  # families trained at different resolutions
+        maps = {t: upsample(m, size) for t, m in maps.items()}
     return sum(w[t] * maps[t].astype(np.float32) for t in maps) / max(tot, 1e-9)
 
 

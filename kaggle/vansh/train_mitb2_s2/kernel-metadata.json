@@ -1,0 +1,14 @@
+{
+  "id": "vanshh02/filament-train-mitb2-s2",
+  "title": "filament-train-mitb2-s2",
+  "code_file": "train.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": ["vanshh02/filament-seg-code"],
+  "competition_sources": ["filament-segmentation-2026"],
+  "kernel_sources": []
+}

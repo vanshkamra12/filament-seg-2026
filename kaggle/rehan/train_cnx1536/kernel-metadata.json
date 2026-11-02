@@ -1,0 +1,14 @@
+{
+  "id": "rehab1233/filament-train-cnx1536",
+  "title": "filament-train-cnx1536",
+  "code_file": "train.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": ["rehab1233/filament-seg-code"],
+  "competition_sources": ["filament-segmentation-2026"],
+  "kernel_sources": []
+}
