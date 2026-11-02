@@ -6,8 +6,8 @@ scored by Panoptic Quality (PQ, a match needs IoU > 0.5).
 
 | Result | Value |
 |---|---|
-| Cross-validated PQ (5 week-grouped folds, pooled over annotation sets) | **0.4459** (SQ 0.677, RQ 0.659) |
-| Public leaderboard PQ (~50 % of test, 2 decimals) | 0.38 (3 families) / 0.39 (2 families) |
+| Cross-validated PQ (5 week-grouped folds, pooled over annotation sets) | **0.4466** (SQ 0.677, RQ 0.660) |
+| Public leaderboard PQ (~50 % of test, 2 decimals) | 0.38 (4 families, CV 0.4466) / 0.38 (3 families, CV 0.4459) / 0.39 (2 families, CV 0.4393) |
 
 Ablation (out-of-fold, rescorer included, same post-processing settings for single families):
 
@@ -15,15 +15,19 @@ Ablation (out-of-fold, rescorer included, same post-processing settings for sing
 |---|---|---|---|
 | EfficientNet-B3 alone | 0.4343 | 0.677 | 0.641 |
 | ResNet34 alone | 0.4360 | 0.675 | 0.646 |
+| MiT-B2 (SegFormer encoder) alone | 0.4361 | 0.674 | 0.647 |
 | ConvNeXt-Tiny alone | 0.4414 | 0.675 | 0.654 |
 | EfficientNet-B3 + ResNet34, tuned | 0.4393 | 0.677 | 0.649 |
-| All three, default settings, equal blend | 0.4407 | 0.675 | 0.653 |
-| **All three, tuned settings, blend 0.4 / 0.2 / 0.4** | **0.4459** | 0.677 | 0.659 |
+| + ConvNeXt-Tiny, tuned (blend 0.4 / 0.2 / 0.4) | 0.4459 | 0.677 | 0.659 |
+| All five trained families (incl. ResNeXt50), default settings, equal blend | 0.4437 | 0.676 | 0.656 |
+| **All four, tuned (blend 0.3 / 0.15 / 0.3 / 0.25)** | **0.4466** | 0.677 | 0.660 |
 
-Tuned settings: `t_low` 0.2, `t_high` 0.8, `join_px` 0, `t_core` 0.45, `min_area` 250, τ 0.22.
-The public score is computed on ~90 images: its sampling noise alone is ±0.013 (1 sd), so the 0.01
-public difference between the two ensembles is not significant; the 707-image CV is the decision
-metric. See `EXPERIMENTS.md` for everything tried, including what did not help.
+Tuned settings: `t_low` 0.2, `t_high` 0.8, `join_px` 0, `t_core` 0.45, `min_area` 250, τ 0.20.
+The public score is computed on ~90 images: its sampling noise alone is ±0.013 (1 sd), so the
+public differences between the ensembles are not significant; the 707-image CV is the decision
+metric. A ResNeXt50 family, a ConvNeXt-Small family, a second-stage stacking U-Net, Lovász
+fine-tuning, logit blending, mask smoothing and multi-level candidates were tried and did not
+help (see `EXPERIMENTS.md`). The settings of the 3-family submission are in `weights/three_family/`.
 
 ## Method
 
@@ -36,10 +40,10 @@ metric. See `EXPERIMENTS.md` for everything tried, including what did not help.
 3. **Leak-free CV** — folds are grouped by observation *week*: the same JPEG appears once per
    annotator, and a filament persists for days.
 4. **Models** (`model.py`, `pipeline.py`) — U-Net with scSE decoder attention, ImageNet encoders
-   EfficientNet-B3, ResNet34 and ConvNeXt-Tiny (lr 2e-4), 5 folds each. Full disk resized to 1024, random 768 crops (75 %
+   EfficientNet-B3, ResNet34, ConvNeXt-Tiny and MiT-B2 (the last two lr 2e-4, MiT-B2 batch 6), 5 folds each. Full disk resized to 1024, random 768 crops (75 %
    centred on filaments), dihedral flips/rotations, intensity jitter, BCE + 0.5 soft Dice, AdamW
    + one-cycle, AMP. The checkpoint with the best validation PQ is kept.
-5. **Inference** — 8-view dihedral TTA, folds averaged, the three families blended (weights tuned
+5. **Inference** — 8-view dihedral TTA, folds averaged, the four families blended (weights tuned
    on out-of-fold PQ), probability upsampled to 2048.
 6. **Instances** (`postprocess.py`) — hysteresis candidates (seed > `t_high`, support >
    `t_low`); fragments closer than `join_px` form one filament (fights the fragmentation

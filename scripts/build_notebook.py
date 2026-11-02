@@ -14,19 +14,20 @@ method; all logic lives in `src/filament/` and is only *called* here.
 1. **Preprocessing** — fit the solar disk, divide by the radial brightness profile (limb
    darkening), build 3 input planes (contrast, intensity, radius).
 2. **Targets** — soft masks: the fraction of annotators who marked each pixel.
-3. **Models** — U-Net (scSE decoder) with EfficientNet-B3, ResNet34 and ConvNeXt-Tiny encoders,
-   5 week-grouped folds each, 1024 px images, 768 px crops, BCE + Dice.
-4. **Inference** — 8-view dihedral TTA, folds averaged, the three families blended with weights
+3. **Models** — U-Net (scSE decoder) with EfficientNet-B3, ResNet34, ConvNeXt-Tiny and MiT-B2
+   (SegFormer) encoders, 5 week-grouped folds each, 1024 px images, 768 px crops, BCE + Dice.
+4. **Inference** — 8-view dihedral TTA, folds averaged, the four families blended with weights
    tuned on out-of-fold PQ.
 5. **Instances** — hysteresis candidates; fragments closer than `join_px` are one filament.
 6. **PQ rescorer** — a gradient-boosted regressor predicts each candidate's expected matched
    IoU; it is kept when that exceeds τ, chosen exactly on out-of-fold PQ.
 
 `MODE = "release"` reproduces the submission from the weights in `weights/` (no training).
-`MODE = "train"` retrains everything (≈22 GPU-hours on Kaggle T4 x2; see `kaggle/`)."""),
+`MODE = "train"` retrains everything (≈38 GPU-hours on Kaggle T4 x2; see `kaggle/`)."""),
     code("""MODE = "release"          # "release" | "train"
-ENCODERS = ["efficientnet-b3", "resnet34", "tu-convnext_tiny"]
-LR = {"tu-convnext_tiny": 2e-4}   # others use the default 4e-4
+ENCODERS = ["efficientnet-b3", "resnet34", "tu-convnext_tiny", "mit_b2"]
+LR = {"tu-convnext_tiny": 2e-4, "mit_b2": 2e-4}   # others use the default 4e-4
+BS = {"mit_b2": 6}                                 # batch 8 does not fit a 16 GB T4
 TTA = 8
 N_TEST = None              # e.g. 2 for a quick check
 
@@ -63,7 +64,7 @@ plt.show()"""),
     md("## 3. Training (only in `train` mode)"),
     code("""if MODE == "train":
     for enc in ENCODERS:
-        cfg = TrainConfig(encoder=enc, lr=LR.get(enc, 4e-4))
+        cfg = TrainConfig(encoder=enc, lr=LR.get(enc, 4e-4), batch_size=BS.get(enc, 8))
         for fold in range(5):
             print(P.train_fold(meta, fold, cfg, paths))
 else:

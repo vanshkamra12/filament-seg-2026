@@ -1,0 +1,13 @@
+{
+  "t_high": 0.8,
+  "t_low": 0.2,
+  "join_px": 0,
+  "min_area": 250,
+  "t_core": 0.45,
+  "tau": 0.22,
+  "family_weights": {
+    "efficientnet-b3": 0.4,
+    "resnet34": 0.2,
+    "tu-convnext_tiny": 0.4
+  }
+}
