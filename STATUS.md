@@ -1,5 +1,17 @@
 # Status — 2026-10-31
 
+## Update 2026-11-02 06:50 UTC
+
+- E23 Lovasz fine-tune of convnext_tiny (1.44 GPU-h): val PQ up at default settings, but tuned 0.4335 alone /
+  0.4445-0.4468 in the blend vs 0.4462. Rejected.
+- **Weights are in the repo** (Git LFS works now): 20 fp16 checkpoints (effb3, r34, convnext_tiny, mit_b2), 979 MB.
+  Main configuration = the 4-family blend (CV 0.4466): weights/postprocess.json, rescorer.pkl, cv_report.json,
+  notebook and README updated; 3-family settings in weights/three_family/. Release mode checked on one test image.
+- Ready for the Nov 7 quota reset (scheduled check-in 2026-11-07 00:20 UTC): `kaggle/rehan/train_cnx1536`
+  (convnext_tiny at 1536 px, pilot folds 0+3: boundary precision / SQ), `kaggle/vansh/train_cnx_s2` and
+  `kaggle/vansh/train_mitb2_s2` (seed bagging). Code datasets on both accounts already versioned.
+- Rehan's quota: 1.1 h left until Nov 7.
+
 ## Update 2026-11-02 03:20 UTC
 
 - `rehab1233/filament-train-convnext-small` COMPLETE (7.05 h): mean val PQ 0.389; in the blend at best 0.4454
