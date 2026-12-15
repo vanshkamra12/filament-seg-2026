@@ -8,6 +8,7 @@ scored by Panoptic Quality (PQ, a match needs IoU > 0.5).
 |---|---|
 | Cross-validated PQ (5 week-grouped folds, pooled over annotation sets) | **0.4459** (SQ 0.677, RQ 0.659) |
 | Public leaderboard PQ (~50 % of test, 2 decimals) | 0.38 (3 families) / 0.39 (2 families) |
+| **Final leaderboard rank** | **153rd of 1,200+ teams** |
 
 Ablation (out-of-fold, rescorer included, same post-processing settings for single families):
 
